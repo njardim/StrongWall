@@ -1,4 +1,19 @@
-TinyWall Changelog
+StrongWall Changelog
+---------------------
+
+1.0.0 - StrongWall initial release
+- Rebranded and migrated project to StrongWall (StrongWall.exe, StrongWall Service, new MSI UpgradeCode and WFP Provider GUID)
+- Added native 64-bit installer package (StrongWall_x64.msi) alongside x86 and ARM64 installers
+- Replaced automatic bulk AutoLearn rule commits with interactive, sequential FIFO StrongWall AutoLearn Alert confirmation dialogs
+- Modernized built-in application profile database for Windows 10/11 (Edge, OneDrive, Teams, VS Code, Google Drive, Firefox, Thunderbird, Steam, PuTTY, Windows Update/Store) and refreshed hosts blocklist
+- Hardened Named Pipe IPC with explicit PipeSecurity ACLs, continuous server pipe availability, strict impersonation checks, and internal message filtering
+- Replaced legacy static AES configuration obfuscation with machine-bound Windows DPAPI encryption
+- Upgraded password locking to server-side PBKDF2-HMAC-SHA256 (200,000 iterations), constant-time verification, UI password buffer clearing, and brute-force backoff
+- Added ECDSA P-256 cryptographic signature verification and update-keygen tooling for update.json descriptors over HTTPS
+- Implemented incremental WFP transaction synchronization, instant child-process rule inheritance, and optional kernel-valid Boot-Time WFP filters
+- Replaced Brazilian Portuguese (pt-BR) localization with full European Portuguese (pt-PT) translation and automatic configuration migration
+- Added MSTest automated unit/security test suite (StrongWall.Tests) and GitHub Actions CI/CD release pipeline
+
 ---------------------
 
 3.6.1 - Important update (21.10.2026.)

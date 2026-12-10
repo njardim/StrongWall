@@ -1,6 +1,0 @@
-{
-  "name": "C# Code Audit & Windows CI",
-  "description": "Auditoria de bugs, segurança, otimizações e configuração de GitHub Actions para Windows em projetos C#.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

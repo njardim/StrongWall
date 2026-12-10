@@ -4,16 +4,16 @@
      xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
 
   <!-- String constants -->
-  <?define ProductName="TinyWall" ?>
-  <?define Manufacturer="Károly Pados" ?>
+  <?define ProductName="StrongWall" ?>
+  <?define Manufacturer="StrongWall" ?>
   <?define Description="A non-intrusive firewall solution." ?>
-  <?define ProductURL="http://tinywall.pados.hu" ?>
-  <?define ReleaseNotesURL="https://raw.githubusercontent.com/pylorak/TinyWall/refs/heads/master/Changelog.txt" ?>
-  <?define ProductVersion="!(bind.fileVersion.TinyWallEXE)" ?>
-  <?define OldestUpgradeableVersion="3.0.0.0" ?>
+  <?define ProductURL="https://github.com/njardim/StrongWall" ?>
+  <?define ReleaseNotesURL="https://github.com/njardim/StrongWall/releases" ?>
+  <?define ProductVersion="!(bind.fileVersion.StrongWallEXE)" ?>
+  <?define OldestUpgradeableVersion="1.0.0.0" ?>
 
   <!-- Architecture selection -->
-  <?if $(var.Platform) = x64 ?>
+  <?if $(var.Platform) = "x64" ?>
     <?define BuildArch="x64" ?>
     <?define Win64 = "yes" ?>
     <?define PlatformProgramFilesFolder = "ProgramFiles64Folder" ?>
@@ -33,14 +33,14 @@
     <?define System32Dir = "SystemFolder" ?>
   <?endif ?>
 
-  <Product Id="*" Codepage="1250" Name="$(var.ProductName)" Language="1033" Version="$(var.ProductVersion)" Manufacturer="$(var.Manufacturer)" UpgradeCode="{0D009F71-BB22-4962-AEE0-6D42FA952B84}">
+  <Product Id="*" Codepage="1250" Name="$(var.ProductName)" Language="1033" Version="$(var.ProductVersion)" Manufacturer="$(var.Manufacturer)" UpgradeCode="{B47E91C2-6A3D-4E8F-9C25-7D1A4F8E3B90}">
     <Package InstallerVersion="301" Compressed="yes" InstallScope="perMachine" SummaryCodepage="1250" Description="$(var.Description)" Manufacturer="$(var.Manufacturer)" />
 
     <!-- Automatic media generation and assignment -->
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <!-- Add/Remove Programs -->
-    <Property Id="ARPPRODUCTICON" Value="TinyWallIcon.exe" />
+    <Property Id="ARPPRODUCTICON" Value="StrongWallIcon.exe" />
     <Property Id="ARPCOMMENTS" Value="$(var.Description)" />
     <Property Id="ARPCONTACT" Value="$(var.Manufacturer)" />
     <Property Id="ARPURLINFOABOUT" Value="$(var.ProductURL)" />
@@ -84,7 +84,7 @@
     <Property Id="OLDER_UPGRADEABLE_FOUND" Secure="yes" />
     <Property Id="SELF_FOUND" Secure="yes" />
     <Property Id="NEWER_FOUND" Secure="yes" />
-    <Upgrade Id='{0D009F71-BB22-4962-AEE0-6D42FA952B84}'>
+    <Upgrade Id='{B47E91C2-6A3D-4E8F-9C25-7D1A4F8E3B90}'>
       <UpgradeVersion OnlyDetect='yes' Property='OLDER_INCOMPATIBLE_FOUND'
         Maximum="$(var.OldestUpgradeableVersion)" IncludeMaximum='no' />
       <UpgradeVersion Property='OLDER_UPGRADEABLE_FOUND'
@@ -100,11 +100,11 @@
     <!-- Custom actions -->
     <CustomAction Id='FoundIncompatibleVersion' Error='An older version of $(var.ProductName) is installed that cannot be automatically updated. Please uninstall the existing version first, then try again.' />
     <CustomAction Id='FoundNewerVersion' Error='A newer version of $(var.ProductName) is already installed. Installation cannot continue.' />
-    <CustomAction Id='InstallCustom' FileKey='TinyWallEXE' ExeCommand='/install' Return='check' Execute='commit' Impersonate='no' />
-    <CustomAction Id='InstallCustomRollback' FileKey='TinyWallEXE' ExeCommand='/uninstall' Return='check' Execute='rollback' Impersonate='no' />
-    <CustomAction Id='UninstallCustom' FileKey='TinyWallEXE' ExeCommand='/uninstall' Return='check' Execute='deferred' Impersonate='no' />
-    <CustomAction Id='StartControllerAndDetect' FileKey='TinyWallEXE' ExeCommand='/autowhitelist' Return='asyncNoWait' Execute='commit' />
-    <CustomAction Id='StartController' FileKey='TinyWallEXE' ExeCommand='' Return='asyncNoWait' Execute='commit' />
+    <CustomAction Id='InstallCustom' FileKey='StrongWallEXE' ExeCommand='/install' Return='check' Execute='commit' Impersonate='no' />
+    <CustomAction Id='InstallCustomRollback' FileKey='StrongWallEXE' ExeCommand='/uninstall' Return='check' Execute='rollback' Impersonate='no' />
+    <CustomAction Id='UninstallCustom' FileKey='StrongWallEXE' ExeCommand='/uninstall' Return='check' Execute='deferred' Impersonate='no' />
+    <CustomAction Id='StartControllerAndDetect' FileKey='StrongWallEXE' ExeCommand='/autowhitelist' Return='asyncNoWait' Execute='commit' />
+    <CustomAction Id='StartController' FileKey='StrongWallEXE' ExeCommand='' Return='asyncNoWait' Execute='commit' />
 
     <!-- Sequencing -->
     <InstallExecuteSequence>
@@ -134,8 +134,8 @@
     <WixVariable Id="WixUIBannerBmp" Value="banner.bmp" />
     <WixVariable Id="WixUIDialogBmp" Value="background.bmp" />
     <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value='The default configuration of TinyWall is to block most programs. If an application is unable to access the network, remember to use one of the "Whitelist by..." options from the tray menu.' />
-    <WixVariable Id="WixUILicenseRtf" Value="Sources\ProgramFiles\TinyWall\License.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value='The default configuration of StrongWall is to block most programs. If an application is unable to access the network, remember to use one of the "Whitelist by..." options from the tray menu.' />
+    <WixVariable Id="WixUILicenseRtf" Value="Sources\ProgramFiles\StrongWall\License.rtf" />
 
   </Product>
 
@@ -145,156 +145,156 @@
 
       <!-- Program Files -->
       <Directory Id="$(var.PlatformProgramFilesFolder)" Name="ProgramFiles">
-        <Directory Id="INSTALLDIR" Name="TinyWall">
-          <Component Id="MainExecutable" Guid="{D0A4DEC7-42C7-48F1-912D-76A4B33AC644}" Win64="$(var.Win64)">
-            <File Id="TinyWallEXE" Source="Sources\ProgramFiles\TinyWall\TinyWall.exe" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+        <Directory Id="INSTALLDIR" Name="StrongWall">
+          <Component Id="MainExecutable" Guid="{4CFFF187-5583-5A4F-841B-DD787EECA109}" Win64="$(var.Win64)">
+            <File Id="StrongWallEXE" Source="Sources\ProgramFiles\StrongWall\StrongWall.exe" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="MainExecutableConfig" Guid="{81CD5E43-FAE3-4B3C-AA84-A7A0C660FDB4}" Win64="$(var.Win64)">
-            <File Id="TinyWallCONFIG" Source="Sources\ProgramFiles\TinyWall\TinyWall.exe.config" KeyPath="yes" />
+          <Component Id="MainExecutableConfig" Guid="{B5CAE3C3-594F-5844-B9AE-DA69B43E978F}" Win64="$(var.Win64)">
+            <File Id="StrongWallCONFIG" Source="Sources\ProgramFiles\StrongWall\StrongWall.exe.config" KeyPath="yes" />
           </Component>
-          <Component Id="Microsoft_Samples_Lib" Guid="{3E5B24C1-7A1D-4C8E-9D62-1B4F8A9C2E30}" Win64="$(var.Win64)">
-            <File Id="Microsoft_Samples_dll" Source="Sources\ProgramFiles\TinyWall\Microsoft.Samples.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="Microsoft_Samples_Lib" Guid="{4C247093-45D8-5700-B0C8-7AD9C65F88F1}" Win64="$(var.Win64)">
+            <File Id="Microsoft_Samples_dll" Source="Sources\ProgramFiles\StrongWall\Microsoft.Samples.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="pylorak_Utilities_Lib" Guid="{5C8A91E2-3B4D-4F7A-8E15-9D2C6B4A7F11}" Win64="$(var.Win64)">
-            <File Id="pylorak_Utilities_dll" Source="Sources\ProgramFiles\TinyWall\pylorak.Utilities.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="pylorak_Utilities_Lib" Guid="{853CA644-D291-5C12-9602-5FED2B76CBDE}" Win64="$(var.Win64)">
+            <File Id="pylorak_Utilities_dll" Source="Sources\ProgramFiles\StrongWall\pylorak.Utilities.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="pylorak_Windows_Lib" Guid="{7A2D4F93-6E1C-4B8A-9F34-2E7B1C5D8A22}" Win64="$(var.Win64)">
-            <File Id="pylorak_Windows_dll" Source="Sources\ProgramFiles\TinyWall\pylorak.Windows.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="pylorak_Windows_Lib" Guid="{6A3BC84A-A5EC-552C-9031-713294B710DF}" Win64="$(var.Win64)">
+            <File Id="pylorak_Windows_dll" Source="Sources\ProgramFiles\StrongWall\pylorak.Windows.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="pylorak_Windows_Services_Lib" Guid="{9B4E6A14-8C2F-4D9B-A153-4F8C3D7E9B33}" Win64="$(var.Win64)">
-            <File Id="pylorak_Windows_Services_dll" Source="Sources\ProgramFiles\TinyWall\pylorak.Windows.Services.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="pylorak_Windows_Services_Lib" Guid="{AA823BC3-A190-5AD1-97D0-6E48DA853583}" Win64="$(var.Win64)">
+            <File Id="pylorak_Windows_Services_dll" Source="Sources\ProgramFiles\StrongWall\pylorak.Windows.Services.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="pylorak_Windows_WFP_Lib" Guid="{B16F8C25-9D3A-4E7C-B264-6A9D5E8F1C44}" Win64="$(var.Win64)">
-            <File Id="pylorak_Windows_WFP_dll" Source="Sources\ProgramFiles\TinyWall\pylorak.Windows.WFP.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="pylorak_Windows_WFP_Lib" Guid="{1963FE8B-8581-5C8A-88AC-49293CD0D17B}" Win64="$(var.Win64)">
+            <File Id="pylorak_Windows_WFP_dll" Source="Sources\ProgramFiles\StrongWall\pylorak.Windows.WFP.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="Microsoft_Bcl_AsyncInterfaces_Lib" Guid="{A7FB0F34-9995-43BC-B415-65AAF3AA37A3}" Win64="$(var.Win64)">
-            <File Id="Microsoft_Bcl_AsyncInterfaces_dll" Source="Sources\ProgramFiles\TinyWall\Microsoft.Bcl.AsyncInterfaces.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="Microsoft_Bcl_AsyncInterfaces_Lib" Guid="{E2E480DF-1518-5D93-A1B0-C0E4BE9534DD}" Win64="$(var.Win64)">
+            <File Id="Microsoft_Bcl_AsyncInterfaces_dll" Source="Sources\ProgramFiles\StrongWall\Microsoft.Bcl.AsyncInterfaces.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="System_Buffers_Lib" Guid="{A1797893-28F9-4D81-9BAF-E7508B04D119}" Win64="$(var.Win64)">
-            <File Id="System_Buffers_dll" Source="Sources\ProgramFiles\TinyWall\System.Buffers.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="System_Buffers_Lib" Guid="{022C3585-4D6C-5B44-9B21-C918C30F1D3A}" Win64="$(var.Win64)">
+            <File Id="System_Buffers_dll" Source="Sources\ProgramFiles\StrongWall\System.Buffers.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="System_Memory_Lib" Guid="{0A4C05A5-D37A-419D-B85A-0938F34B43D0}" Win64="$(var.Win64)">
-            <File Id="System_Memory_dll" Source="Sources\ProgramFiles\TinyWall\System.Memory.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="System_Memory_Lib" Guid="{32D7B3CF-9A66-53C4-868B-B4109F92FEB2}" Win64="$(var.Win64)">
+            <File Id="System_Memory_dll" Source="Sources\ProgramFiles\StrongWall\System.Memory.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="System_Numerics_Vectors_Lib" Guid="{8B1979B5-8755-4FF2-8635-9C0CAB71073C}" Win64="$(var.Win64)">
-            <File Id="System_Numerics_Vectors_dll" Source="Sources\ProgramFiles\TinyWall\System.Numerics.Vectors.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="System_Numerics_Vectors_Lib" Guid="{5A859C5C-4601-53D9-B4F2-4F315556596F}" Win64="$(var.Win64)">
+            <File Id="System_Numerics_Vectors_dll" Source="Sources\ProgramFiles\StrongWall\System.Numerics.Vectors.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="System_Runtime_CompilerServices_Unsafe_Lib" Guid="{F3DBEFD2-E80A-40E1-9BEB-79080B47508F}" Win64="$(var.Win64)">
-            <File Id="System_Runtime_CompilerServices_Unsafe_dll" Source="Sources\ProgramFiles\TinyWall\System.Runtime.CompilerServices.Unsafe.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="System_Runtime_CompilerServices_Unsafe_Lib" Guid="{CD710E7B-A6CB-539C-9388-7DC55E540E29}" Win64="$(var.Win64)">
+            <File Id="System_Runtime_CompilerServices_Unsafe_dll" Source="Sources\ProgramFiles\StrongWall\System.Runtime.CompilerServices.Unsafe.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="System_Text_Encodings_Web_Lib" Guid="{FA88A627-F2E3-47BF-A245-79B72D91F448}" Win64="$(var.Win64)">
-            <File Id="System_Text_Encodings_Web_dll" Source="Sources\ProgramFiles\TinyWall\System.Text.Encodings.Web.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="System_Text_Encodings_Web_Lib" Guid="{8D2AC3EC-FE9A-52AD-B6E8-50F623B52FFA}" Win64="$(var.Win64)">
+            <File Id="System_Text_Encodings_Web_dll" Source="Sources\ProgramFiles\StrongWall\System.Text.Encodings.Web.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="System_Text_Json_Lib" Guid="{87A21FAA-7ED7-4383-89B1-720EC6AFF3B8}" Win64="$(var.Win64)">
-            <File Id="System_Text_Json_dll" Source="Sources\ProgramFiles\TinyWall\System.Text.Json.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="System_Text_Json_Lib" Guid="{B8183B06-5A5E-5D57-981A-73586CAB5DAF}" Win64="$(var.Win64)">
+            <File Id="System_Text_Json_dll" Source="Sources\ProgramFiles\StrongWall\System.Text.Json.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="System_Threading_Tasks_Extensions_Lib" Guid="{D2B40BC4-0B98-4F07-AA93-E0AFC0405789}" Win64="$(var.Win64)">
-            <File Id="System_Threading_Tasks_Extensions_dll" Source="Sources\ProgramFiles\TinyWall\System.Threading.Tasks.Extensions.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="System_Threading_Tasks_Extensions_Lib" Guid="{928B945D-4A18-5038-A3EE-8F3953447490}" Win64="$(var.Win64)">
+            <File Id="System_Threading_Tasks_Extensions_dll" Source="Sources\ProgramFiles\StrongWall\System.Threading.Tasks.Extensions.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="System_ValueTuple_Lib" Guid="{1335CC77-A532-4F69-9811-FF9C83A7A01B}" Win64="$(var.Win64)">
-            <File Id="System_ValueTuple_dll" Source="Sources\ProgramFiles\TinyWall\System.ValueTuple.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+          <Component Id="System_ValueTuple_Lib" Guid="{D6FBB369-5048-5B21-B4DB-A59913B3D5D2}" Win64="$(var.Win64)">
+            <File Id="System_ValueTuple_dll" Source="Sources\ProgramFiles\StrongWall\System.ValueTuple.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
           </Component>
-          <Component Id="License" Guid="{2F2FF77C-8900-406A-AB6E-6DCFF4B53463}" Win64="$(var.Win64)">
-            <File Id="LicenseRTF" Source="Sources\ProgramFiles\TinyWall\License.rtf" KeyPath="yes" />
+          <Component Id="License" Guid="{91E88AC5-283C-5BCD-ABA2-7A9B621231E9}" Win64="$(var.Win64)">
+            <File Id="LicenseRTF" Source="Sources\ProgramFiles\StrongWall\License.rtf" KeyPath="yes" />
           </Component>
           <Directory Id="LOCDIR_bg" Name="bg">
-            <Component Id="LocSatelliteLib_bg" Guid="{ED49577C-871B-4AA4-81D7-E4B879237DBB}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_bg" Source="Sources\ProgramFiles\TinyWall\bg\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_bg" Guid="{1C460E8D-A44A-539F-AA80-8D0DB794885F}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_bg" Source="Sources\ProgramFiles\StrongWall\bg\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_es" Name="es">
-            <Component Id="LocSatelliteLib_es" Guid="{164A848E-99AB-4FF3-BFEE-400B0C43E9B0}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_es" Source="Sources\ProgramFiles\TinyWall\es\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_es" Guid="{6467CF37-DCC8-5021-92C9-D23C07D1D90A}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_es" Source="Sources\ProgramFiles\StrongWall\es\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_cs" Name="cs">
-            <Component Id="LocSatelliteLib_cs" Guid="{9C7D2237-46B9-4D91-AC54-92C9B6545B37}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_cs" Source="Sources\ProgramFiles\TinyWall\cs\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_cs" Guid="{D1B03283-A79F-50EB-A4CF-3D11FEF5D47E}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_cs" Source="Sources\ProgramFiles\StrongWall\cs\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_heIL" Name="he-IL">
-            <Component Id="LocSatelliteLib_heIL" Guid="{8B0B0122-4BEF-45CD-BA18-49F200FB1444}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_heIL" Source="Sources\ProgramFiles\TinyWall\he-IL\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_heIL" Guid="{70080AE7-6A7B-591F-AFE9-4E32B54DD713}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_heIL" Source="Sources\ProgramFiles\StrongWall\he-IL\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_hu" Name="hu">
-            <Component Id="LocSatelliteLib_hu" Guid="{B976793E-5A50-42A6-8164-DC1337862A0F}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_hu" Source="Sources\ProgramFiles\TinyWall\hu\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_hu" Guid="{08A940F2-3161-5934-806C-B52B422A96A1}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_hu" Source="Sources\ProgramFiles\StrongWall\hu\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_fr" Name="fr">
-            <Component Id="LocSatelliteLib_fr" Guid="{C5A9E9ED-2298-461B-8EFC-536717B2EC57}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_fr" Source="Sources\ProgramFiles\TinyWall\fr\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_fr" Guid="{1434A015-E3C3-58FD-B801-4736B49DDAE0}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_fr" Source="Sources\ProgramFiles\StrongWall\fr\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_ja" Name="ja">
-            <Component Id="LocSatelliteLib_ja" Guid="{35185D2D-D623-4174-92A9-ECB743C4B712}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_ja" Source="Sources\ProgramFiles\TinyWall\ja\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_ja" Guid="{59D521A6-3E08-5302-B44B-FF55E807819C}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_ja" Source="Sources\ProgramFiles\StrongWall\ja\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_de" Name="de">
-            <Component Id="LocSatelliteLib_de" Guid="{F7BC44A5-6433-4CA9-9FD2-C820EE506A1D}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_de" Source="Sources\ProgramFiles\TinyWall\de\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_de" Guid="{C2BE92FA-71E9-55F0-B722-9B08B91AE69B}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_de" Source="Sources\ProgramFiles\StrongWall\de\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_nl" Name="nl">
-            <Component Id="LocSatelliteLib_nl" Guid="{DE072136-DEC8-4020-8FE8-0F41B04A65ED}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_nl" Source="Sources\ProgramFiles\TinyWall\nl\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_nl" Guid="{88369D1E-2660-57E1-9E20-F21E96DE3AA6}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_nl" Source="Sources\ProgramFiles\StrongWall\nl\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_ko" Name="ko">
-            <Component Id="LocSatelliteLib_ko" Guid="{91FD1C6A-3F94-4926-9C7D-27190A191F13}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_ko" Source="Sources\ProgramFiles\TinyWall\ko\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_ko" Guid="{541C4BC4-615B-5A9C-A4BD-2E3D971F3D0C}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_ko" Source="Sources\ProgramFiles\StrongWall\ko\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_pl" Name="pl">
-            <Component Id="LocSatelliteLib_pl" Guid="{92858D12-E2A8-4669-AD3C-192DCEFC61F7}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_pl" Source="Sources\ProgramFiles\TinyWall\pl\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_pl" Guid="{23592A2B-1DCD-575A-B229-3DA27678533E}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_pl" Source="Sources\ProgramFiles\StrongWall\pl\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_ru" Name="ru">
-            <Component Id="LocSatelliteLib_ru" Guid="{E6ACA74E-3D0E-47D8-BF85-AC4925B89E5B}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_ru" Source="Sources\ProgramFiles\TinyWall\ru\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_ru" Guid="{D66CFBE7-AC01-529B-B87C-3F9F360333C4}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_ru" Source="Sources\ProgramFiles\StrongWall\ru\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_ptPT" Name="pt-PT">
-            <Component Id="LocSatelliteLib_ptPT" Guid="{C48A2D71-5E3B-4A9F-8D12-7E6F4B9A3C55}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_ptPT" Source="Sources\ProgramFiles\TinyWall\pt-PT\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_ptPT" Guid="{50D8906F-9898-5513-92C3-4099F596F5EA}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_ptPT" Source="Sources\ProgramFiles\StrongWall\pt-PT\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_it" Name="it">
-            <Component Id="LocSatelliteLib_it" Guid="{400AD52C-59F0-48AE-A877-5BA8EF129260}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_it" Source="Sources\ProgramFiles\TinyWall\it\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_it" Guid="{0A548DE2-8934-51F6-9ACD-A1E72C322709}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_it" Source="Sources\ProgramFiles\StrongWall\it\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_tr" Name="tr">
-            <Component Id="LocSatelliteLib_tr" Guid="{17425844-6683-4F51-A689-79AAF611D207}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_tr" Source="Sources\ProgramFiles\TinyWall\tr\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_tr" Guid="{1310A107-9BF9-5748-B028-6841BA05B727}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_tr" Source="Sources\ProgramFiles\StrongWall\tr\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_uk" Name="uk">
-            <Component Id="LocSatelliteLib_uk" Guid="{BFAA938B-3840-4A1E-8F4C-C728B7119BB3}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_uk" Source="Sources\ProgramFiles\TinyWall\uk\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_uk" Guid="{4747189E-D947-58F9-A611-22C78D941A7E}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_uk" Source="Sources\ProgramFiles\StrongWall\uk\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="LOCDIR_zh" Name="zh">
-            <Component Id="LocSatelliteLib_zh" Guid="{E6D09715-2015-413F-A78B-2D409B7993D3}" Win64="$(var.Win64)">
-              <File Id="LocSatelliteDLL_zh" Source="Sources\ProgramFiles\TinyWall\zh\TinyWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="TinyWallEXE" />
+            <Component Id="LocSatelliteLib_zh" Guid="{F01D606F-6A7F-559C-A160-677292128C9D}" Win64="$(var.Win64)">
+              <File Id="LocSatelliteDLL_zh" Source="Sources\ProgramFiles\StrongWall\zh\StrongWall.resources.dll" Vital="yes" KeyPath="yes" Checksum="yes" Assembly=".net" AssemblyApplication="StrongWallEXE" />
             </Component>
           </Directory>
           <Directory Id="DOCDIR" Name="doc">
-            <Component Id="Attributions" Guid="{E47A6845-0241-438A-BBD8-B603451442D5}" Win64="$(var.Win64)">
-              <File Id="AttributionsTXT" Source="Sources\ProgramFiles\TinyWall\doc\Attributions.txt" KeyPath="yes" />
+            <Component Id="Attributions" Guid="{53250498-75CF-5F4D-843B-CEF2EB666184}" Win64="$(var.Win64)">
+              <File Id="AttributionsTXT" Source="Sources\ProgramFiles\StrongWall\doc\Attributions.txt" KeyPath="yes" />
             </Component>
             <Component Id="DocFAQComp" Win64="$(var.Win64)">
-              <File Id="DocFAQFile" Source="Sources\ProgramFiles\TinyWall\doc\faq.html" Vital="yes" KeyPath="yes" Checksum="yes" />
+              <File Id="DocFAQFile" Source="Sources\ProgramFiles\StrongWall\doc\faq.html" Vital="yes" KeyPath="yes" Checksum="yes" />
             </Component>
             <Directory Id="DOCCSSDIR" Name="css">
               <Component Id="DocCss00Comp" Win64="$(var.Win64)">
-                <File Id="DocCss00File" Source="Sources\ProgramFiles\TinyWall\doc\css\1140.css" Vital="yes" KeyPath="yes" Checksum="yes" />
+                <File Id="DocCss00File" Source="Sources\ProgramFiles\StrongWall\doc\css\1140.css" Vital="yes" KeyPath="yes" Checksum="yes" />
               </Component>
               <Component Id="DocCss02Comp" Win64="$(var.Win64)">
-                <File Id="DocCss02File" Source="Sources\ProgramFiles\TinyWall\doc\css\style.css" Vital="yes" KeyPath="yes" Checksum="yes" />
+                <File Id="DocCss02File" Source="Sources\ProgramFiles\StrongWall\doc\css\style.css" Vital="yes" KeyPath="yes" Checksum="yes" />
               </Component>
             </Directory>
           </Directory>
@@ -303,14 +303,14 @@
       
       <!-- ProgramData -->
       <Directory Id="CommonAppDataFolder" Name="CommonAppData">
-        <Directory Id="AppDataDir" Name="TinyWall">
-          <Component Id="Database" Guid="{669B4911-0B8E-4AC6-8319-41511DF94626}" Win64="$(var.Win64)">
-            <File Id="DatabaseJson" Source="Sources\CommonAppData\TinyWall\profiles.json" Vital="yes" KeyPath="yes" />
+        <Directory Id="AppDataDir" Name="StrongWall">
+          <Component Id="Database" Guid="{6766A764-E6BB-551F-A043-F991EFBC8B06}" Win64="$(var.Win64)">
+            <File Id="DatabaseJson" Source="Sources\CommonAppData\StrongWall\profiles.json" Vital="yes" KeyPath="yes" />
           </Component>
-          <Component Id="hosts" Guid="{6ED66053-6BAD-49EB-A99E-07674199289F}" Win64="$(var.Win64)">
-            <File Id="HostsCustom" Source="Sources\CommonAppData\TinyWall\hosts.custom" Vital="yes" KeyPath="yes" />
+          <Component Id="hosts" Guid="{0F277E27-0ED5-5D34-A3E2-B831792435AE}" Win64="$(var.Win64)">
+            <File Id="HostsCustom" Source="Sources\CommonAppData\StrongWall\hosts.custom" Vital="yes" KeyPath="yes" />
           </Component>
-          <Component Id="RemoveAppDataDir" Guid="{EE339191-7EC0-4F07-AF89-6527658FC9D7}" Win64="$(var.Win64)" Transitive="yes">
+          <Component Id="RemoveAppDataDir" Guid="{E3A9DE64-9C37-5246-AC53-45BA5C8B8F1A}" Win64="$(var.Win64)" Transitive="yes">
             <RemoveFile Id="AppDataDirFiles" On='install' Name='*' />
             <RemoveFolder Id="AppDataDirFolder" On='install' />
             <Condition><![CDATA[NOT OLDER_UPGRADEABLE_FOUND]]></Condition>
@@ -321,11 +321,11 @@
       <!-- Start Menu -->
       <Directory Id="ProgramMenuFolder" Name="Programs">
         <Directory Id="ProgramMenuDir" Name="$(var.ProductName)">
-          <Component Id="ProgramMenuDir" Guid="{14A26A5D-7F56-485F-98DE-9407F1E93F57}" Win64="$(var.Win64)">
+          <Component Id="ProgramMenuDir" Guid="{B80FC178-E2F1-5AA7-8B6B-3DE598570A52}" Win64="$(var.Win64)">
             <RemoveFolder Id='ProgramMenuDir' On='uninstall' />
             <RegistryValue Root='HKCU' Key='Software\[ProductName]' Type='string' Value='' KeyPath='yes' />
-            <Shortcut Id="ControllerShortcut" Icon="TinyWallIcon.exe" Directory="ProgramMenuDir" Name="TinyWall Controller" Target="[INSTALLDIR]TinyWall.exe">
-              <ShortcutProperty Key="{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}, 5" Value="KPados.TinyWall.Controller" /> <!-- System.AppUserModel.ID -->
+            <Shortcut Id="ControllerShortcut" Icon="StrongWallIcon.exe" Directory="ProgramMenuDir" Name="StrongWall Controller" Target="[INSTALLDIR]StrongWall.exe">
+              <ShortcutProperty Key="{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}, 5" Value="StrongWall.Controller" /> <!-- System.AppUserModel.ID -->
               <ShortcutProperty Key="{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}, 12" Value="1" />                         <!-- System.AppUserModel.StartPinOption, http://support.microsoft.com/kb/2745126/en-us -->
               <ShortcutProperty Key="{9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}, 8" Value="1" />                          <!-- System.AppUserModel.ExcludeFromShowInNewInstall -->
             </Shortcut>
@@ -339,14 +339,14 @@
     </Directory>
 
     <!-- Registry -->
-    <Component Id="RegistryKeys" Guid="{85FFE113-2363-4EF9-AAA4-05F522907839}" Directory="INSTALLDIR" Win64="$(var.Win64)">
-      <RegistryKey Id='RegInstallDir' Root='HKLM' Key='Software\TinyWall' ForceDeleteOnUninstall='yes'>
+    <Component Id="RegistryKeys" Guid="{CEA8AA9C-72E0-591C-A836-1BA027C17977}" Directory="INSTALLDIR" Win64="$(var.Win64)">
+      <RegistryKey Id='RegInstallDir' Root='HKLM' Key='Software\StrongWall' ForceDeleteOnUninstall='yes'>
         <RegistryValue Type='string' Name='InstallDir' Value='[INSTALLDIR]'/>
       </RegistryKey>
     </Component>
 
     <!-- Icons -->
-    <Icon Id="TinyWallIcon.exe" SourceFile="Sources\ProgramFiles\TinyWall\TinyWall.ico" />
+    <Icon Id="StrongWallIcon.exe" SourceFile="Sources\ProgramFiles\StrongWall\StrongWall.ico" />
 
     <!-- Dependencies groupping -->
     <ComponentGroup Id="Dependencies">

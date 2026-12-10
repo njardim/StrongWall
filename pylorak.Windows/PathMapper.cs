@@ -348,26 +348,11 @@ namespace pylorak.Windows
 
                 if (!NetworkPath.IsUncPath(ret))
                 {
-                    // Convert a mapped drive to a UNC path
+                    // Convert a mapped drive to a UNC path (checking HKCU first, then loaded interactive user hives for Session 0 services)
                     char driveLetter = char.ToUpperInvariant(ret[0]);
-                    using (var networkKey = Registry.CurrentUser.OpenSubKey("Network", false))
+                    if (TryResolveMappedNetworkDrive(driveLetter, out string remotePath))
                     {
-                        if (networkKey is not null)
-                        {
-                            var subkeys = networkKey.GetSubKeyNames();
-                            foreach (var sk in subkeys)
-                            {
-                                if ((sk.Length == 1) && (char.ToUpperInvariant(sk[0]) == driveLetter))
-                                {
-                                    using var driveKey = networkKey.OpenSubKey(sk, false);
-                                    if (driveKey?.GetValue("RemotePath") is string remotePath && (remotePath.Length > 0))
-                                    {
-                                        ret = SpanUtils.CombinePath(remotePath.AsSpan(), ret.Slice(3)).AsSpan();
-                                    }
-                                    break;
-                                }
-                            }
-                        }
+                        ret = SpanUtils.CombinePath(remotePath.AsSpan(), ret.Slice(3)).AsSpan();
                     }
 
                     // If conversion failed
@@ -529,44 +514,83 @@ namespace pylorak.Windows
             base.Dispose(disposing);
         }
 
-#if DEBUG
-        private void TestConversion(string path)
+        private static bool TryReadRemotePathFromNetworkRoot(RegistryKey? networkKey, char driveLetter, out string remotePath)
         {
-            var win32Result = ConvertPathIgnoreErrors(path, PathFormat.Win32);
-            var ntResult = ConvertPathIgnoreErrors(path, PathFormat.NativeNt);
-            var volumeResult = ConvertPathIgnoreErrors(path, PathFormat.Volume);
+            remotePath = string.Empty;
+            if (networkKey is null)
+                return false;
 
-            string output = path + ":" + Environment.NewLine
-                + "    Win32:  " + win32Result + Environment.NewLine
-                + "    Nt:     " + ntResult + Environment.NewLine
-                + "    Volume: " + volumeResult + Environment.NewLine;
+            foreach (var sk in networkKey.GetSubKeyNames())
+            {
+                if ((sk.Length == 1) && (char.ToUpperInvariant(sk[0]) == driveLetter))
+                {
+                    using var driveKey = networkKey.OpenSubKey(sk, false);
+                    if (driveKey?.GetValue("RemotePath") is string candidate && !string.IsNullOrWhiteSpace(candidate))
+                    {
+                        remotePath = candidate.Trim();
+                        return true;
+                    }
+                    break;
+                }
+            }
 
-            Debug.WriteLine(output);
+            return false;
         }
 
-        // TODO: Automatically compare with expected outcomes
-        public void RunTests()
+        private static bool TryResolveMappedNetworkDrive(char driveLetter, out string remotePath)
         {
-            string NETMOUNT_DRIVE = @"X:\";
-            string NONEXISTENT_DRIVE = @"N:\";
-            string VOLUME = @"\\?\Volume{56c747c3-83d9-11e4-91b2-806e6f6e6963}\";
-            string DIR_MOUNTPOINT = @"d:\c_drive\";
+            remotePath = string.Empty;
 
-            TestConversion(@"\\server\share\dir\file.txt");
-            TestConversion(@"\\.\UNC\server\share\dir\file.txt");
-            TestConversion(NETMOUNT_DRIVE + @"tmp");
-            TestConversion(NONEXISTENT_DRIVE + @"tmp");
+            try
+            {
+                using var hkcuNetwork = Registry.CurrentUser.OpenSubKey("Network", false);
+                if (TryReadRemotePathFromNetworkRoot(hkcuNetwork, driveLetter, out remotePath))
+                    return true;
+            }
+            catch
+            {
+            }
 
-            TestConversion(@"c:\windows\explorer.exe");
-            TestConversion(@"\\?\c:\windows\explorer.exe");
-            TestConversion(DIR_MOUNTPOINT + @"windows\explorer.exe");
-            TestConversion(@"\\?\UNC\c:\windows\explorer.exe");
+            // When executing inside a Session 0 SYSTEM service, HKCU maps to .DEFAULT without interactive user drives.
+            // Fall back to loaded interactive user hives (S-1-5-21-*) only if the mapping is unambiguous across logged-on users.
+            try
+            {
+                var matches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                string? singleMatch = null;
 
-            TestConversion(VOLUME + @"Windows\explorer.exe");
-            TestConversion(@"\Device\HarddiskVolume1\Windows\explorer.exe");
-            TestConversion(@"\SystemRoot\explorer.exe");
-            TestConversion(@"\Device\Mup\server\share\dir\file.txt");
+                foreach (var sid in Registry.Users.GetSubKeyNames())
+                {
+                    if (!sid.StartsWith("S-1-5-21-", StringComparison.OrdinalIgnoreCase) ||
+                        sid.EndsWith("_Classes", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        using var userNetwork = Registry.Users.OpenSubKey(sid + @"\Network", false);
+                        if (TryReadRemotePathFromNetworkRoot(userNetwork, driveLetter, out string candidate))
+                        {
+                            if (matches.Add(candidate))
+                                singleMatch = candidate;
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                if (matches.Count == 1 && singleMatch is not null)
+                {
+                    remotePath = singleMatch;
+                    return true;
+                }
+            }
+            catch
+            {
+            }
+
+            return false;
         }
-#endif
     }
 }

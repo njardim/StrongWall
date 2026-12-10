@@ -6,7 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
-﻿*.exe
+*.exe
 *.dll
 *.msi
 *.zip
@@ -17,16 +17,27 @@ coverage/
 /.vs/
 /.tx/
 
+# AI Studio web container preview scaffolding (kept out of StrongWall C# repo commits)
+/src/
+/index.html
+/metadata.json
+/package.json
+/package-lock.json
+/bun.lock
+/tsconfig.json
+/vite.config.ts
+/.env.example
+
 /LocalizationPack/**/*.resx
 /LocalizationPack/**/*.pdf
 /LocalizationPack/ZetaResourceEditor/
 
-/TinyWall.suo
-/TinyWall.v11.suo
+/StrongWall/obj/
+/StrongWall/bin/
+/StrongWall/Database/profiles.json
 
-/TinyWall/obj/
-/TinyWall/bin/
-/TinyWall/Database/profiles.json
+/StrongWall.Tests/obj/
+/StrongWall.Tests/bin/
 
 /Microsoft.Samples/obj/
 /Microsoft.Samples/bin/

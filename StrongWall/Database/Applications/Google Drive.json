@@ -1,0 +1,33 @@
+{
+  "Name": "Google Drive",
+  "Components": [
+    {
+      "Subject": {
+        "SubjectType": 2,
+        "ExecutablePath": "GoogleDriveFS.exe"
+      },
+      "Policy": {
+        "PolicyType": 3,
+        "LocalNetworkOnly": false,
+        "AllowedRemoteTcpConnectPorts": "*",
+        "AllowedRemoteUdpConnectPorts": "443",
+        "AllowedLocalTcpListenerPorts": "",
+        "AllowedLocalUdpListenerPorts": ""
+      },
+      "SearchPaths": [
+        "{parent:{reg:SOFTWARE\\Google\\DriveFS:PerMachineLaunchPath}}",
+        "{parent:{reg:SOFTWARE\\Wow6432Node\\Google\\DriveFS:PerMachineLaunchPath}}",
+        "{reg:SOFTWARE\\Google\\DriveFS:InstallLocation}",
+        "{reg:SOFTWARE\\Wow6432Node\\Google\\DriveFS:InstallLocation}",
+        "{folder:pf64}\\Google\\Drive File Stream",
+        "{folder:pf32}\\Google\\Drive File Stream"
+      ],
+      "CertificateSubjects": [
+        "CN=Google LLC, O=Google LLC, L=Mountain View, S=ca, C=US",
+        "CN=Google LLC, O=Google LLC, L=Mountain View, S=California, C=US",
+        "CN=Google LLC, O=Google LLC, L=Mountain View, S=California, C=US, SERIALNUMBER=3582691, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.2=Delaware, OID.1.3.6.1.4.1.311.60.2.1.3=US"
+      ]
+    }
+  ],
+  "Flags": {}
+}

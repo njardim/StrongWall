@@ -1,0 +1,29 @@
+{
+  "Name": "PuTTY",
+  "Components": [
+    {
+      "Subject": {
+        "SubjectType": 2,
+        "ExecutablePath": "putty.exe"
+      },
+      "Policy": {
+        "PolicyType": 3,
+        "LocalNetworkOnly": false,
+        "AllowedRemoteTcpConnectPorts": "*",
+        "AllowedRemoteUdpConnectPorts": "",
+        "AllowedLocalTcpListenerPorts": "",
+        "AllowedLocalUdpListenerPorts": ""
+      },
+      "SearchPaths": [
+        "{folder:pf64}\\PuTTY",
+        "{folder:pf32}\\PuTTY",
+        "{folder:LocalAppData}\\Programs\\PuTTY"
+      ],
+      "CertificateSubjects": [
+        "CN=Simon Tatham, O=Simon Tatham, L=Cambridge, S=Cambridgeshire, C=GB",
+        "CN=Simon Tatham, O=Simon Tatham, S=Cambridgeshire, C=GB"
+      ]
+    }
+  ],
+  "Flags": {}
+}

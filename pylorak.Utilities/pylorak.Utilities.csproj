@@ -26,10 +26,10 @@
   </ItemGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
-      <_Parameter1>TinyWall</_Parameter1>
+      <_Parameter1>StrongWall</_Parameter1>
     </AssemblyAttribute>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
-      <_Parameter1>TinyWall.Tests</_Parameter1>
+      <_Parameter1>StrongWall.Tests</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
 </Project>

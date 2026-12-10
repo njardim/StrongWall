@@ -1,22 +1,26 @@
-﻿# Absolute path of the staging directory.
+# Path of the staging directory (absolute or relative to the repository root).
 # Files will be gathered here in the layout expected by the WiX project,
-# which currently references "MsiSetup/Sources/...", so point this at that
-# folder unless you have changed the paths in the WiX sources.
+# which references "MsiSetup/Sources/...", so point this at that folder
+# unless you have changed the paths in the WiX sources.
 # The folder will be created if it does not exist.
-staging-folder = C:\data\Nextcloud\TinyWall\TinyWall3\MsiSetup\Sources
+staging-folder = MsiSetup\Sources
 
 # Base URL where the generated update files will be hosted.
-update-url = [fill-in-the-url]
+update-url = https://github.com/njardim/StrongWall/releases/download/v1.0.0/
 
-# Absolute path of the folder where update files will be output.
+# Path of the folder where update files will be output.
 # The folder is created if it does not exist.
-update-output = C:\data\Nextcloud\TinyWall\TinyWall3\MsiSetup\Sources\update
+update-output = MsiSetup\Sources\update
+
+# Optional path to the 96-byte Base64 ECDSA P-256 private key file used to sign update.json.
+# Alternatively, set the STRONGWALL_UPDATE_SIGNING_KEY environment variable.
+# update-sign-key-file = C:\secure\strongwall-update-private.key
 
 # Subject name of the code-signing certificate, as installed in the certificate store.
 certificate = [fill-in-based-on-certificate]
 
-# Absolute path to signtool.exe from the Windows SDK.
-signtool-path = C:\Program Files (x86)\Microsoft SDKs\ClickOnce\SignTool\signtool.exe
+# Absolute path to signtool.exe from the Windows 10/11 SDK.
+signtool-path = C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64\signtool.exe
 
-# RFC 3161 timestamp server URL used during signing.
-timestamp-url = http://time.certum.pl/
+# HTTPS RFC 3161 timestamp server URL used during signing.
+timestamp-url = https://timestamp.digicert.com

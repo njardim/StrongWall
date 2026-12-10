@@ -1,88 +1,93 @@
-﻿<br />
-<div align="center">
-  <h3 align="center">TinyWall</h3>
+# StrongWall
 
-  <p align="center">
-    A free, lightweight and non-intrusive firewall
-    <br />
-    <a href="https://tinywall.pados.hu"><strong>Website »</strong></a> | <a href="https://tinywall.pados.hu/download.php"><strong>Download »</strong></a>
-  </p>
-</div>
+StrongWall is an updated TinyWall fork.
 
-## About
+StrongWall is a lightweight, non-intrusive, secure-by-default firewall controller and Windows Filtering Platform (WFP) service for Windows 10 (21H2+) and Windows 11 (x64, x86, and ARM64). It hardens Windows network filtering without kernel drivers, nagging popups, or external runtime dependencies.
 
-TinyWall is a free, lightweight, and non-intrusive, secure by default firewall for Windows. Built to just simply sit in your system tray, quietly blocking any application you did not explicitly allow network access. TinyWall installs no kernel drivers, so it cannot negatively influence system stability. It also repects your privacy and collects absolutely no data about the user or their computer.
+---
 
-This repository houses the source code of TinyWall as found at its [official website](https://tinywall.pados.hu).
+## Key Capabilities & Security Architecture
 
-## How to build
+- **Non-Intrusive Whitelisting & Filtered AutoLearn**: Blocks unauthorized outbound and inbound traffic by default without intrusive prompts in Normal mode. Applications can be whitelisted by executable, running process, open window, UWP package, Windows service, digitally signed wildcard path, or interactively confirmed via sequential FIFO **StrongWall AutoLearn Alert** dialogs during AutoLearn mode.
+- **Hardened IPC & Privilege Boundaries**:
+  - Named pipe communication (`StrongWallController`) is restricted via explicit kernel `PipeSecurity` ACLs (`NT AUTHORITY\SYSTEM`, `BUILTIN\Administrators`, `NT AUTHORITY\INTERACTIVE`) with continuous server pipe availability and a 16 MiB message cap.
+  - Pipe server authentication enforces `TokenImpersonationLevel.Impersonation`, blocks internal-only service control messages over IPC, and requires verified administrator elevation for service shutdown/uninstall commands.
+- **Cryptographic Configuration & Password Protection**:
+  - Machine-level service configuration is encrypted at rest with Windows DPAPI (`DataProtectionScope.LocalMachine` with application-specific entropy).
+  - Password locking derives keys directly on the privileged service using PBKDF2-HMAC-SHA256 (200,000 iterations, 16-byte cryptographic salt), constant-time verification (`FixedTimeEquals`), immediate UI credential buffer clearing, and exponential brute-force cooldown after 5 failed attempts.
+- **Cryptographically Signed Auto-Updater**:
+  - Release metadata (`update.json`) is signed and verified using **ECDSA P-256 (SHA-256)** in fail-closed mode, enforcing strict HTTPS transport, SHA-256 payload verification, and Authenticode signature validation on installer packages.
+- **Low-Latency WFP Engine & Optional Boot-Time Protection**:
+  - Incremental WFP filter synchronization updates only added/removed rules inside atomic WFP transactions, avoiding network glitches when modifying exceptions.
+  - Instant child-process rule inheritance reacts directly to WFP drop events without polling delays.
+  - Optional kernel-enforced **Boot-Time WFP Filters** protect network interfaces during early Windows startup before the user-mode service finishes initializing.
+- **18 Built-In Languages**: Includes English and 17 satellite localizations (including European Portuguese `pt-PT`), dark/light/automatic UI themes, and zero external `.NET` runtime installation requirements on Windows 10 and Windows 11.
 
-### Necessary tools
+---
 
-- Microsoft Visual Studio 2026 (or 2022)
-- [Wix v3.14 Toolset](https://github.com/wixtoolset/wix3/releases/tag/wix3141rtm)
-- [Visual Studio extension for Wix v3 Toolset](https://marketplace.visualstudio.com/items?itemName=WixToolset.WixToolsetVisualStudio2022Extension)
+## Building StrongWall
 
-### To build the application
+### Prerequisites
 
-1. Open the solution file in Visual Studio and compile the `TinyWall` project. The other projects referenced inside the solution need not be built separately as they will be statically compiled into the application.
-1. Done.
+- Windows 10 (21H2+) or Windows 11
+- Visual Studio 2022 or newer with **.NET Framework 4.8 Targeting Pack** and C# 11 / MSBuild
+- [WiX Toolset v3.14](https://wixtoolset.org/) (required only when building `.msi` installers)
 
-### To build the database of known applications for debug and development
+### Visual Studio / MSBuild
 
-1. Adjust the individual JSON files in the `TinyWall\Database` folder. These are the source files for TinyWall's database of known applications, as well as for its built-in "Special Exceptions".
-1. Use the embedded commandline utility in TinyWall to create a single-file database. A file called `profiles.json` will be created. Call it like:<br/>
-`TinyWall.exe database-creator /source-folder <path to TinyWall\Database> /output-folder <any-folder>`
-1. Copy the output file to `TinyWall\bin\Debug` to make use of it in Debug builds. For releases, see further below.
-1. Done.
+1. Open `StrongWall.sln` in Visual Studio, or build from a Developer PowerShell prompt:
+   ```powershell
+   dotnet restore StrongWall/StrongWall.csproj
+   dotnet restore StrongWall.Tests/StrongWall.Tests.csproj
+   msbuild StrongWall/StrongWall.csproj /p:Configuration=Release /p:Platform=AnyCPU /p:RestorePackages=false
+   msbuild StrongWall.Tests/StrongWall.Tests.csproj /p:Configuration=Release /p:Platform=AnyCPU /p:RestorePackages=false
+   ```
+2. Run the automated unit and security test suite:
+   ```powershell
+   dotnet test StrongWall.Tests/StrongWall.Tests.csproj -c Release --no-build
+   ```
 
-### To build the installer / releases
+> **Note for Debug Builds**: When compiled in `Debug` configuration, `StrongWall.exe` expects `profiles.json` and `hosts.custom` alongside the executable in `StrongWall\bin\Debug\`. Generate `profiles.json` with:
+> ```powershell
+> StrongWall\bin\Debug\StrongWall.exe database-creator /source-folder StrongWall\Database /output-folder StrongWall\bin\Debug
+> copy StrongWall\Resources\hosts StrongWall\bin\Debug\hosts.custom
+> ```
 
-The setup is built by the WiX-based setup project. The setup project though needs its source files staged in a specific directory structure under `MsiSetup\Sources`, so all the binaries and assets like the database, the hosts file, docs, license etc. need to be copied there.
+### Full Local Packaging (`build.ps1`)
 
-All these and further actions are taken care of by a fully automated build script. Besides correctly staging the files for you, it will make sure the resx language resources are in their correct form, it will take care of signing (can be skipped using --skip-sign) and will create a complete update package for server distribution for the built-in updater.
+1. Copy `build-config.ini.template` to `build-config.ini` and adjust paths/certificate settings.
+2. Execute `build.ps1` in PowerShell:
+   ```powershell
+   .\build.ps1 --skip-sign --skip-update
+   ```
+   Omit `--skip-sign` and `--skip-update` when building signed release installers and `update.json` descriptors.
 
-To use the automated build-script:
-1. Copy `build-config.ini.template` to `build-config.ini`.
-1. Edit `build-config.ini` to your liking.
-1. Call `build.ps1` from a PowerShell.
-1. Done. You'll find the built setup files in MsiSetup\bin.
+---
 
-The build script is commented, and following through its numbered steps makes it easy to work out what it is doing. Only if you're interested though, because you don't need to know any of that. Generally speaking, you can just call build.ps1 and enjoy its fully built outputs.
+## Automated CI/CD & Signed Releases (GitHub Actions)
 
-If you get the an error about one or more resx files being different, compare the differing resx files in the `staging\tmp` folder with their originals. If the change is expected, overwrite the originals, then execute the build script again.
+The repository includes a complete GitHub Actions workflow at `.github/workflows/build.yml`:
 
-#### A note about the GitHub workflow
-There is also a CI build workflow in the repository, but only for external contributors who want to use it. It is _not_ used for official releases. It also might or might not be out of date, as it is only maintained by contributors. The `build.ps1` script remains the only ground-truth for official build and release steps.
+- **Continuous Integration (`push`, `pull_request`, `workflow_dispatch`)**:
+  - Builds `Debug` and `Release` configurations, runs the `StrongWall.Tests` MSTest suite, validates all localized `.resx` resources (`resx-optimizer /compare`), compiles `profiles.json`, builds native `StrongWall_x64.msi`, `StrongWall_x86.msi`, and `StrongWall_arm64.msi` installers plus a Portable `.zip`, and publishes `SHA256SUMS.txt` artifacts.
+- **Automated GitHub Releases (tags matching `v*`, e.g. `v1.0` or `v1.0.0`)**:
+  - Generate an ECDSA P-256 signing keypair once using:
+    ```powershell
+    StrongWall.exe update-keygen
+    ```
+  - Store the printed `UPDATE_SIGNING_PRIVATE_KEY` value in the repository's **Settings -> Secrets and variables -> Actions** secrets (`UPDATE_SIGNING_PRIVATE_KEY`). During `Release` builds, the workflow automatically derives and embeds the corresponding 64-byte public verification key into `StrongWall.exe` and signs `update.json` during release publishing.
+  - Optional Authenticode signing is automatically enabled if `CODESIGN_PFX_BASE64`, `CODESIGN_PFX_PASSWORD`, and (optionally) `CODESIGN_TIMESTAMP_URL` secrets are configured.
 
-## Contributing
-
-Feel free to open issues, feature- or pull-requests. I kindly ask for patience though, as TinyWall is in maintenance mode and my responses are often delayed. Nevertheless all issues and requests are looked at.
-
-New features are more likely to get implemented if you provide the necessary code changes yourself. The process for that is the same as for most other projects here on GitHub, in short:
-1. Fork the Project
-1. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-1. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-1. Push to the Branch (`git push origin feature/AmazingFeature`)
-1. Open a Pull Request on GitHub
-
-For complex features or large changes, please contact me first if your changes are still within the vision of TinyWall staying small, efficient and simple.
-
-If your goal with forking is not code contribution but to build and distribute your own binaries, please choose a name dissimilar to "TinyWall" to avoid confusing users.
+---
 
 ## License
 
-| Contents in                     | Maintainer   | Origin                                                                                                                                | License                  |
-|---------------------------------|--------------|---------------------------------------------------------------------------------------------------------------------------------------|--------------------------|
-| Microsoft.Samples\TaskDialog\   | KevinGre     | [link](https://www.codeproject.com/Articles/17026/TaskDialog-for-WinForms)  ([archive.org](https://web.archive.org/web/20250211033156/https://www.codeproject.com/Articles/17026/TaskDialog-for-WinForms))                                                          | Public Domain            |
-| Microsoft.Samples\Privilege.cs  | Mark Novak   | [link](https://learn.microsoft.com/en-us/archive/msdn-magazine/2005/march/using-net-making-privileges-reliable-secure-and-efficient)  | see Privilege.cs.LICENSE |
-| DarkModeCS.cs                   | BlueMystic   | [link](https://github.com/BlueMystical/Dark-Mode-Forms)                                                                               | MIT                      |
-| Everything else                 | Károly Pados | [this repo](https://github.com/pylorak/TinyWall)                                                                                      | GPLv3                    |
+StrongWall is free and open-source software licensed under the **GNU General Public License v3.0 (GPLv3)** (or, at your option, any later version). See [`LICENSE.txt`](LICENSE.txt) for the full license text.
 
-## Contact
+### Third-Party Components Included in Source
 
-Károly Pados - find e-mail at the bottom of the project website
-
-Website: <https://tinywall.pados.hu>
-
-GitHub: <https://github.com/pylorak/tinywall>
+| Component | Path | License |
+| --- | --- | --- |
+| TaskDialog | `Microsoft.Samples/` | Microsoft Limited Public License |
+| Privilege.cs | `Microsoft.Samples/` | Microsoft Research Shared Source License |
+| DarkModeCS.cs | `pylorak.Windows/` | [Blue Oak Model License 1.0.0](https://blueoakcouncil.org/license/1.0.0) |

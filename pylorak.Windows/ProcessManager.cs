@@ -291,30 +291,43 @@ namespace pylorak.Windows
             using var hProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, processId);
             if (hProcess.IsInvalid)
                 return false;
-            //throw new Exception($"Cannot open process Id {processId}.");
 
             if (VersionInfo.IsWow64Process)
             {
-                return false;
-                //throw new NotSupportedException("This method is not supported in 32-bit process on a 64-bit OS.");
+                bool foundInSnapshot = false;
+                foreach (var entry in CreateToolhelp32Snapshot())
+                {
+                    if (entry.th32ProcessID == processId)
+                    {
+                        parentPid = entry.th32ParentProcessID;
+                        foundInSnapshot = true;
+                        break;
+                    }
+                }
+
+                if (!foundInSnapshot)
+                    return false;
             }
             else
             {
                 var pbi = new PROCESS_BASIC_INFORMATION();
-                var status = NativeMethods.NtQueryInformationProcess(hProcess, 0, out pbi, Marshal.SizeOf(typeof(PROCESS_BASIC_INFORMATION)), out int returnLength);
+                var status = NativeMethods.NtQueryInformationProcess(hProcess, 0, out pbi, Marshal.SizeOf(typeof(PROCESS_BASIC_INFORMATION)), out int _);
                 if (status < 0)
-                    throw new Exception($"NTSTATUS: {status}");
-
-                parentPid = unchecked((uint)pbi.InheritedFromUniqueProcessId.ToInt32());
-
-                // parentPid might have been reused and thus might not be the actual parent.
-                // Check process creation times to figure it out.
-                using var hParentProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, parentPid);
-                if (GetProcessCreationTime(hParentProcess, out long parentCreation) && GetProcessCreationTime(hProcess, out long childCreation))
-                    return parentCreation <= childCreation;
-                else
                     return false;
+
+                parentPid = unchecked((uint)pbi.InheritedFromUniqueProcessId.ToInt64());
             }
+
+            // parentPid might have been reused and thus might not be the actual parent.
+            // Check process creation times to figure it out.
+            using var hParentProcess = NativeMethods.OpenProcess(ProcessAccessFlags.QueryLimitedInformation, false, parentPid);
+            if (hParentProcess.IsInvalid)
+                return false;
+
+            if (GetProcessCreationTime(hParentProcess, out long parentCreation) && GetProcessCreationTime(hProcess, out long childCreation))
+                return parentCreation <= childCreation;
+
+            return false;
         }
 
         private static bool GetProcessCreationTime(SafeObjectHandle hProcess, out long creationTime)

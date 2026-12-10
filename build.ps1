@@ -1,5 +1,5 @@
 <#
-    Build script for TinyWall releases.
+    Build script for StrongWall releases.
 
     Usage:
         build.ps1 [--skip-update] [--skip-sign]
@@ -148,6 +148,30 @@ function Find-MSBuild {
     return $null
 }
 
+# ---------------------------------------------------------------------------
+# Locate vstest.console.exe via vswhere if dotnet CLI is not used.
+# ---------------------------------------------------------------------------
+function Find-VsTest {
+    $pf86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+    if ($null -ne $pf86 -and $pf86.Length -gt 0) {
+        $vswhere = Join-Path $pf86 'Microsoft Visual Studio\Installer\vswhere.exe'
+        if (Test-Path -LiteralPath $vswhere) {
+            $found = & $vswhere -latest -products * -find '**\TestWindow\vstest.console.exe'
+            if ($null -ne $found) {
+                foreach ($line in $found) {
+                    $p = "$line".Trim()
+                    if ($p.Length -gt 0 -and (Test-Path -LiteralPath $p)) {
+                        return $p
+                    }
+                }
+            }
+        }
+    }
+    $gmc = Get-Command vstest.console.exe -ErrorAction SilentlyContinue
+    if ($null -ne $gmc) { return $gmc.Source }
+    return $null
+}
+
 # ===========================================================================
 # Build procedure
 # ===========================================================================
@@ -160,9 +184,9 @@ if (-not $SkipSign) {
 }
 
 # ---------------------------------------------------------------------------
-# Step 1: Compile the application (AnyCPU, Release).
+# Step 1: Compile the application and execute unit tests (AnyCPU, Release).
 # ---------------------------------------------------------------------------
-Write-Host '== Step 1: Compiling TinyWall (AnyCPU Release) ==' -ForegroundColor Cyan
+Write-Host '== Step 1: Compiling StrongWall & Running Unit Tests (AnyCPU Release) ==' -ForegroundColor Cyan
 
 $MSBuild = Find-MSBuild
 if ($null -eq $MSBuild -or $MSBuild.Length -eq 0) {
@@ -171,22 +195,40 @@ if ($null -eq $MSBuild -or $MSBuild.Length -eq 0) {
 }
 $MSBuild = To-Absolute $MSBuild
 
-$TinyWallProject = To-Absolute 'TinyWall\TinyWall.csproj'
-Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=AnyCPU /t:Restore' -f $MSBuild, $TinyWallProject)
-Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=AnyCPU /t:Rebuild' -f $MSBuild, $TinyWallProject)
+$StrongWallProject = To-Absolute 'StrongWall\StrongWall.csproj'
+$StrongWallTestsProject = To-Absolute 'StrongWall.Tests\StrongWall.Tests.csproj'
 
-$TinyWallExe = To-Absolute 'TinyWall\bin\Release\TinyWall.exe'
-$BinRelease  = To-Absolute 'TinyWall\bin\Release'
-if (-not (Test-Path -LiteralPath $TinyWallExe)) {
-    [Console]::Error.WriteLine("Expected build output not found: $TinyWallExe")
+Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=AnyCPU /t:Restore' -f $MSBuild, $StrongWallProject)
+Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=AnyCPU /t:Rebuild' -f $MSBuild, $StrongWallProject)
+
+Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=AnyCPU /t:Restore' -f $MSBuild, $StrongWallTestsProject)
+Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=AnyCPU /t:Rebuild' -f $MSBuild, $StrongWallTestsProject)
+
+$DotnetCmd = Get-Command dotnet.exe -ErrorAction SilentlyContinue
+if ($null -ne $DotnetCmd) {
+    Invoke-Tool ('"{0}" test "{1}" -c Release --no-build --verbosity minimal' -f $DotnetCmd.Source, $StrongWallTestsProject)
+} else {
+    $VsTest = Find-VsTest
+    if ($null -eq $VsTest) {
+        [Console]::Error.WriteLine('Could not locate dotnet.exe or vstest.console.exe to run StrongWall.Tests.')
+        exit 1
+    }
+    $TestsDll = To-Absolute 'StrongWall.Tests\bin\Release\net48\StrongWall.Tests.dll'
+    Invoke-Tool ('"{0}" "{1}"' -f $VsTest, $TestsDll)
+}
+
+$StrongWallExe = To-Absolute 'StrongWall\bin\Release\StrongWall.exe'
+$BinRelease  = To-Absolute 'StrongWall\bin\Release'
+if (-not (Test-Path -LiteralPath $StrongWallExe)) {
+    [Console]::Error.WriteLine("Expected build output not found: $StrongWallExe")
     exit 1
 }
 
 # ---------------------------------------------------------------------------
 # Ensure staging folder structure exists.
 # ---------------------------------------------------------------------------
-$StagingProgramFiles  = Join-Path $StagingFolder 'ProgramFiles\TinyWall'
-$StagingCommonAppData = Join-Path $StagingFolder 'CommonAppData\TinyWall'
+$StagingProgramFiles  = Join-Path $StagingFolder 'ProgramFiles\StrongWall'
+$StagingCommonAppData = Join-Path $StagingFolder 'CommonAppData\StrongWall'
 $StagingTmp           = Join-Path $StagingFolder 'tmp'
 Ensure-Directories @($StagingFolder, $StagingProgramFiles, $StagingCommonAppData, $StagingTmp)
 
@@ -201,19 +243,19 @@ $ResxWinformsOut  = Join-Path $StagingTmp 'resx-winforms'
 $ResxResourcesOut = Join-Path $StagingTmp 'resx-resources'
 Ensure-Directories @($ResxWinformsOut, $ResxResourcesOut)
 
-$ResxWinformsSrc  = To-Absolute 'TinyWall'
-$ResxResourcesSrc = To-Absolute 'TinyWall\Resources'
+$ResxWinformsSrc  = To-Absolute 'StrongWall'
+$ResxResourcesSrc = To-Absolute 'StrongWall\Resources'
 
-Invoke-Tool ('"{0}" resx-optimizer /compare /resource-dir "{1}" /output-folder "{2}"' -f $TinyWallExe, $ResxWinformsSrc, $ResxWinformsOut)
-Invoke-Tool ('"{0}" resx-optimizer /compare /resource-dir "{1}" /output-folder "{2}"' -f $TinyWallExe, $ResxResourcesSrc, $ResxResourcesOut)
+Invoke-Tool ('"{0}" resx-optimizer /compare /resource-dir "{1}" /output-folder "{2}"' -f $StrongWallExe, $ResxWinformsSrc, $ResxWinformsOut)
+Invoke-Tool ('"{0}" resx-optimizer /compare /resource-dir "{1}" /output-folder "{2}"' -f $StrongWallExe, $ResxResourcesSrc, $ResxResourcesOut)
 
 # ---------------------------------------------------------------------------
 # Step 3: Create the application database (profiles.json).
 # ---------------------------------------------------------------------------
 Write-Host '== Step 3: Creating profiles.json ==' -ForegroundColor Cyan
 
-$DatabaseSrc = To-Absolute 'TinyWall\Database'
-Invoke-Tool ('"{0}" database-creator /source-folder "{1}" /output-folder "{2}"' -f $TinyWallExe, $DatabaseSrc, $StagingTmp)
+$DatabaseSrc = To-Absolute 'StrongWall\Database'
+Invoke-Tool ('"{0}" database-creator /source-folder "{1}" /output-folder "{2}"' -f $StrongWallExe, $DatabaseSrc, $StagingTmp)
 
 $ProfilesJson = Join-Path $StagingTmp 'profiles.json'
 if (-not (Test-Path -LiteralPath $ProfilesJson)) {
@@ -222,39 +264,52 @@ if (-not (Test-Path -LiteralPath $ProfilesJson)) {
 }
 
 # ---------------------------------------------------------------------------
-# Step 4: Populate the staging directory.
+# Step 4: Populate the staging directory (selective copy excluding .pdb/.xml).
 # ---------------------------------------------------------------------------
 Write-Host '== Step 4: Populating staging directory ==' -ForegroundColor Cyan
 
-$SrcHosts      = To-Absolute 'TinyWall\Resources\hosts'
-$SrcDocDir     = To-Absolute 'TinyWall\doc'
+$SrcHosts      = To-Absolute 'StrongWall\Resources\hosts'
+$SrcDocDir     = To-Absolute 'StrongWall\doc'
 $SrcLicenseRtf = To-Absolute 'MsiSetup\License.rtf'
-$SrcIco        = To-Absolute 'TinyWall\Resources\img\TinyWall.ico'
+$SrcIco        = To-Absolute 'StrongWall\Resources\img\StrongWall.ico'
+
+# Clean any stale debug symbols or XML docs from previous runs
+Get-ChildItem -LiteralPath $StagingProgramFiles -Include '*.pdb', '*.xml' -Recurse -File -ErrorAction SilentlyContinue |
+    Remove-Item -Force
 
 # 4.1  hosts -> hosts.custom
-Invoke-Tool ('echo F | xcopy /Y "{0}" "{1}"' -f $SrcHosts, (Join-Path $StagingCommonAppData 'hosts.custom'))
+Copy-Item -LiteralPath $SrcHosts -Destination (Join-Path $StagingCommonAppData 'hosts.custom') -Force
 
-# 4.2  profiles.json -> CommonAppData\TinyWall\
-Invoke-Tool ('xcopy /Y /I "{0}" "{1}\"' -f $ProfilesJson, $StagingCommonAppData)
+# 4.2  profiles.json -> CommonAppData\StrongWall\
+Copy-Item -LiteralPath $ProfilesJson -Destination (Join-Path $StagingCommonAppData 'profiles.json') -Force
 
-# 4.3  TinyWall\doc -> ProgramFiles\TinyWall\
-Invoke-Tool ('xcopy /Y /I /E "{0}" "{1}\doc\"' -f $SrcDocDir, $StagingProgramFiles)
+# 4.3  StrongWall\doc -> ProgramFiles\StrongWall\doc
+Copy-Item -LiteralPath $SrcDocDir -Destination (Join-Path $StagingProgramFiles 'doc') -Recurse -Force
 
-# 4.4  License.rtf -> ProgramFiles\TinyWall\
-Invoke-Tool ('xcopy /Y /I "{0}" "{1}\"' -f $SrcLicenseRtf, $StagingProgramFiles)
+# 4.4  License.rtf & StrongWall.ico -> ProgramFiles\StrongWall\
+Copy-Item -LiteralPath $SrcLicenseRtf -Destination $StagingProgramFiles -Force
+Copy-Item -LiteralPath $SrcIco -Destination $StagingProgramFiles -Force
 
-# 4.5  TinyWall.ico -> ProgramFiles\TinyWall\
-Invoke-Tool ('xcopy /Y /I "{0}" "{1}\"' -f $SrcIco, $StagingProgramFiles)
-
-# 4.6  bin\Release\* -> ProgramFiles\TinyWall\
-Invoke-Tool ('xcopy /Y /I /E "{0}\*" "{1}\"' -f $BinRelease, $StagingProgramFiles)
+# 4.5  Runtime assemblies and localized satellite assemblies only
+Copy-Item -LiteralPath (Join-Path $BinRelease 'StrongWall.exe') -Destination $StagingProgramFiles -Force
+Copy-Item -LiteralPath (Join-Path $BinRelease 'StrongWall.exe.config') -Destination $StagingProgramFiles -Force
+Get-ChildItem -Path (Join-Path $BinRelease '*.dll') -File | Copy-Item -Destination $StagingProgramFiles -Force
+Get-ChildItem -LiteralPath $BinRelease -Directory | ForEach-Object {
+    $lang = $_.Name
+    $satellite = Join-Path $_.FullName 'StrongWall.resources.dll'
+    if (Test-Path -LiteralPath $satellite) {
+        $dstLangDir = Join-Path $StagingProgramFiles $lang
+        Ensure-Directories @($dstLangDir)
+        Copy-Item -LiteralPath $satellite -Destination $dstLangDir -Force
+    }
+}
 
 # ---------------------------------------------------------------------------
 # Step 5: Sign all staged files.
 # ---------------------------------------------------------------------------
 if (-not $SkipSign) {
     Write-Host '== Step 5: Signing staged files ==' -ForegroundColor Cyan
-    Invoke-Tool ('"{0}" batch-signer /certificate-name "{1}" /sign-dir "{2}" /signtool-path "{3}" /timestamp-url "{4}"' -f $TinyWallExe, $CertName, $StagingFolder, $SignToolPath, $TimestampUrl)
+    Invoke-Tool ('"{0}" batch-signer /certificate-name "{1}" /sign-dir "{2}" /signtool-path "{3}" /timestamp-url "{4}"' -f $StrongWallExe, $CertName, $StagingFolder, $SignToolPath, $TimestampUrl)
 }
 
 # ---------------------------------------------------------------------------
@@ -264,6 +319,7 @@ Write-Host '== Step 6: Building MSI setups ==' -ForegroundColor Cyan
 
 $MsiProject = To-Absolute 'MsiSetup\MsiSetup.wixproj'
 Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=x86   /t:Build' -f $MSBuild, $MsiProject)
+Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=x64   /t:Build' -f $MSBuild, $MsiProject)
 Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=arm64 /t:Build' -f $MSBuild, $MsiProject)
 
 # ---------------------------------------------------------------------------
@@ -272,7 +328,7 @@ Invoke-Tool ('"{0}" "{1}" /p:Configuration=Release /p:Platform=arm64 /t:Build' -
 if (-not $SkipSign) {
     Write-Host '== Step 7: Signing MSI files ==' -ForegroundColor Cyan
     $MsiBin = To-Absolute 'MsiSetup\bin\Release'
-    Invoke-Tool ('"{0}" batch-signer /certificate-name "{1}" /sign-dir "{2}" /signtool-path "{3}" /timestamp-url "{4}"' -f $TinyWallExe, $CertName, $MsiBin, $SignToolPath, $TimestampUrl)
+    Invoke-Tool ('"{0}" batch-signer /certificate-name "{1}" /sign-dir "{2}" /signtool-path "{3}" /timestamp-url "{4}"' -f $StrongWallExe, $CertName, $MsiBin, $SignToolPath, $TimestampUrl)
 }
 
 # ---------------------------------------------------------------------------
@@ -284,7 +340,14 @@ if (-not $SkipUpdate) {
     $UpdateOutput  = To-Absolute (Require-ConfigString 'update-output')
     $MsiProjectDir = To-Absolute 'MsiSetup'
     Ensure-Directories @($UpdateOutput)
-    Invoke-Tool ('"{0}" update-creator /base-url "{1}" /project-dir "{2}" /output-folder "{3}"' -f $TinyWallExe, $UpdateUrl, $MsiProjectDir, $UpdateOutput)
+
+    $SignKeyArg = ''
+    if ($Config.ContainsKey('update-sign-key-file') -and $Config['update-sign-key-file'].Length -gt 0) {
+        $SignKeyFile = To-Absolute $Config['update-sign-key-file']
+        $SignKeyArg = (' /sign-key-file "{0}"' -f $SignKeyFile)
+    }
+
+    Invoke-Tool ('"{0}" update-creator /base-url "{1}" /project-dir "{2}" /output-folder "{3}"{4}' -f $StrongWallExe, $UpdateUrl, $MsiProjectDir, $UpdateOutput, $SignKeyArg)
 }
 
 Write-Host '== Build completed successfully. ==' -ForegroundColor Green

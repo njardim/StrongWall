@@ -14,7 +14,7 @@ namespace pylorak.Utilities
 
         public enum StorageFormat
         {
-            Legacy, // TODO: Deprecated in TinyWall v3.5.2, possibly remove support in a future version
+            Legacy, // TODO: Deprecated in StrongWall v3.5.2, possibly remove support in a future version
             Tw352,
             Tw370
         }
@@ -89,7 +89,7 @@ namespace pylorak.Utilities
         {
             return algo switch
             {
-                HashFunction.SHA_1 => 16,  // This is 16 (instead of 20) on purpose for compatibiltty with older TinyWall versions that used 16
+                HashFunction.SHA_1 => 16,  // This is 16 (instead of 20) on purpose for compatibiltty with older StrongWall versions that used 16
                 HashFunction.SHA_256 => 32,
                 HashFunction.SHA_512 => 64,
                 _ => throw new ArgumentException("Invalid hash function.", nameof(algo))
