@@ -62,12 +62,16 @@ namespace StrongWall
             return Endpoint.QueueMessage(TwMessageReadAutoLearnPrompts.CreateRequest());
         }
 
-        public static AutoLearnCandidate[] EndReadAutoLearnPrompts(TwMessage twResp)
+        public static AutoLearnCandidate[] EndReadAutoLearnPrompts(TwMessage twResp, out int pendingCount)
         {
             if (twResp is TwMessageReadAutoLearnPrompts prompts)
+            {
+                pendingCount = prompts.PendingCount;
                 return prompts.Candidates;
-            else
-                return Array.Empty<AutoLearnCandidate>();
+            }
+
+            pendingCount = 0;
+            return Array.Empty<AutoLearnCandidate>();
         }
 
         public MessageType SwitchFirewallMode(FirewallMode mode)

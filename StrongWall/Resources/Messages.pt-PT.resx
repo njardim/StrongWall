@@ -363,4 +363,12 @@ O executável selecionado poderá fazer parte de {0}. Para garantir que esta apl
   <data name="AutoLearnAllowButton" xml:space="preserve">
     <value>Permitir</value>
   </data>
+  <data name="AutoLearnPendingWhileLocked" xml:space="preserve">
+    <value>O StrongWall está bloqueado: {0} aplicação(ões) detetada(s) no modo AutoLearn aguarda(m) a sua decisão. Desbloqueie o StrongWall para as rever.</value>
+  </data>
+  <data name="AutoLearnPendingBeforeModeChange" xml:space="preserve">
+    <value>{0} aplicação(ões) detetada(s) no modo AutoLearn ainda não foi(ram) revista(s). Se mudar de modo agora, estes pedidos são descartados e as aplicações não são adicionadas às exceções.
+
+Pretende revê-las antes de mudar de modo?</value>
+  </data>
 </root>

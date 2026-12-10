@@ -139,8 +139,7 @@ namespace StrongWall
             State = UpdaterState.DownloadingUpdate;
             byte[]? downloadData = null;
 
-            if (!Uri.TryCreate(mainModule.UpdateURL, UriKind.Absolute, out Uri? updateUri)
-                || !string.Equals(updateUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            if (!Utils.TryParseHttpsUri(mainModule.UpdateURL, out Uri? updateUri))
             {
                 Utils.ShowMessageBox(Resources.Messages.UpdateInstallError, Resources.Messages.StrongWall, TaskDialogCommonButtons.Ok, TaskDialogIcon.Error);
                 return;
@@ -316,8 +315,7 @@ namespace StrongWall
             Action<int>? progressCallback = null,
             CancellationToken externalToken = default)
         {
-            if (initialUri is null || !initialUri.IsAbsoluteUri
-                || !string.Equals(initialUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            if (!Utils.IsHttpsUri(initialUri))
             {
                 throw new InvalidDataException("Refusing update request over non-HTTPS URI.");
             }
@@ -350,7 +348,7 @@ namespace StrongWall
                         throw new IOException("Redirect response missing Location header.");
 
                     Uri nextUri = location.IsAbsoluteUri ? location : new Uri(currentUri, location);
-                    if (!string.Equals(nextUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+                    if (!Utils.IsHttpsUri(nextUri))
                         throw new InvalidDataException("Refusing HTTPS-to-HTTP downgrade redirect during update.");
 
                     currentUri = nextUri;

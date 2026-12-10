@@ -108,8 +108,32 @@ namespace StrongWall
     {
         internal const int MaxPendingCandidates = 512;
 
+        // A pending prompt together with the terminal-services session of the process that generated it.
+        // A null or 0 (services) session means the prompt is not tied to an interactive session and may be
+        // delivered to the controller of any session.
+        private readonly struct PendingCandidate
+        {
+            internal readonly AutoLearnCandidate Candidate;
+            internal readonly uint? OwnerSessionId;
+
+            internal PendingCandidate(AutoLearnCandidate candidate, uint? ownerSessionId)
+            {
+                Candidate = candidate;
+                OwnerSessionId = ownerSessionId;
+            }
+
+            internal bool IsDeliverableTo(uint? requesterSessionId)
+            {
+                return !requesterSessionId.HasValue
+                    || !OwnerSessionId.HasValue
+                    || (OwnerSessionId.Value == 0)
+                    || (OwnerSessionId.Value == requesterSessionId.Value);
+            }
+        }
+
         private readonly object _sync = new();
-        private readonly Queue<AutoLearnCandidate> _queue = new();
+        // FIFO order is preserved; a List (bounded by MaxPendingCandidates) allows per-session selective dequeue.
+        private readonly List<PendingCandidate> _queue = new();
         private readonly HashSet<string> _seenAppPaths = new(StringComparer.OrdinalIgnoreCase);
         private bool _isActive;
 
@@ -124,15 +148,27 @@ namespace StrongWall
             }
         }
 
-        internal int PendingCount
+        /// <summary>
+        /// Number of pending prompts that a controller running in <paramref name="requesterSessionId"/> would receive
+        /// (all pending prompts when the session is null).
+        /// </summary>
+        internal int CountPending(uint? requesterSessionId = null)
         {
-            get
+            lock (_sync)
             {
-                lock (_sync)
-                {
-                    return _queue.Count;
-                }
+                return CountPendingLocked(requesterSessionId);
             }
+        }
+
+        private int CountPendingLocked(uint? requesterSessionId)
+        {
+            int count = 0;
+            for (int i = 0; i < _queue.Count; ++i)
+            {
+                if (_queue[i].IsDeliverableTo(requesterSessionId))
+                    ++count;
+            }
+            return count;
         }
 
         internal void SetActive(bool active)
@@ -240,7 +276,7 @@ namespace StrongWall
             return true;
         }
 
-        internal bool TryEnqueue(AutoLearnCandidate candidate)
+        internal bool TryEnqueue(AutoLearnCandidate candidate, uint? ownerSessionId = null)
         {
             if ((candidate is null) || Utils.IsNullOrEmpty(candidate.AppPath))
                 return false;
@@ -257,13 +293,19 @@ namespace StrongWall
                     return false;
 
                 _seenAppPaths.Add(candidate.AppPath);
-                _queue.Enqueue(candidate);
+                _queue.Add(new PendingCandidate(candidate, ownerSessionId));
                 return true;
             }
         }
 
-        internal AutoLearnCandidate[] DequeueBatch(int maxCount)
+        /// <summary>
+        /// Removes and returns, in FIFO order, up to <paramref name="maxCount"/> prompts deliverable to a controller
+        /// running in <paramref name="requesterSessionId"/>. Prompts owned by other interactive sessions stay queued
+        /// for their own controller instead of being consumed by whichever controller polls first.
+        /// </summary>
+        internal AutoLearnCandidate[] DequeueBatch(int maxCount, uint? requesterSessionId, out int remainingForRequester)
         {
+            remainingForRequester = 0;
             if (maxCount <= 0)
                 return Array.Empty<AutoLearnCandidate>();
 
@@ -272,13 +314,24 @@ namespace StrongWall
                 if (!_isActive || (_queue.Count == 0))
                     return Array.Empty<AutoLearnCandidate>();
 
-                int count = Math.Min(maxCount, _queue.Count);
-                var result = new AutoLearnCandidate[count];
-                for (int i = 0; i < count; ++i)
+                var result = new List<AutoLearnCandidate>(Math.Min(maxCount, _queue.Count));
+                int write = 0;
+                for (int read = 0; read < _queue.Count; ++read)
                 {
-                    result[i] = _queue.Dequeue();
+                    PendingCandidate item = _queue[read];
+                    if ((result.Count < maxCount) && item.IsDeliverableTo(requesterSessionId))
+                    {
+                        result.Add(item.Candidate);
+                        continue;
+                    }
+
+                    if (item.IsDeliverableTo(requesterSessionId))
+                        ++remainingForRequester;
+
+                    _queue[write++] = item;
                 }
-                return result;
+                _queue.RemoveRange(write, _queue.Count - write);
+                return result.ToArray();
             }
         }
     }

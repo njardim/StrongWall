@@ -213,12 +213,25 @@ jobs:
             if (Test-Path $pfxPath) { Remove-Item $pfxPath -Force }
           }
 
-      - name: Install WiX Toolset 3.14
+      - name: Install WiX Toolset 3.14 (pinned)
         if: matrix.configuration == 'Release'
         shell: pwsh
+        env:
+          # Pinned: the toolchain that produces the installers must not change silently between builds.
+          WIX_CHOCO_VERSION: '3.14.1.20250415'
+          WIX_FILE_VERSION_PREFIX: '3.14.1.'
         run: |
-          choco install wixtoolset -y --no-progress
-          if ($LASTEXITCODE -ne 0) { throw "Failed to install WiX Toolset." }
+          $candle = Join-Path ${env:ProgramFiles(x86)} 'WiX Toolset v3.14\bin\candle.exe'
+          $installed = if (Test-Path -LiteralPath $candle) { (Get-Item -LiteralPath $candle).VersionInfo.FileVersion } else { '' }
+          if (-not $installed.StartsWith($env:WIX_FILE_VERSION_PREFIX)) {
+            choco install wixtoolset --version $env:WIX_CHOCO_VERSION --allow-downgrade -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Failed to install WiX Toolset $($env:WIX_CHOCO_VERSION)." }
+            $installed = (Get-Item -LiteralPath $candle).VersionInfo.FileVersion
+          }
+          if (-not $installed.StartsWith($env:WIX_FILE_VERSION_PREFIX)) {
+            throw "Unexpected WiX Toolset version '$installed' (expected $($env:WIX_FILE_VERSION_PREFIX)x)."
+          }
+          Write-Host "Using WiX Toolset $installed ($candle)"
 
       - name: Build MSI installers (x86, x64, & ARM64)
         if: matrix.configuration == 'Release'

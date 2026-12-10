@@ -251,24 +251,30 @@ namespace StrongWall
     {
         public AutoLearnCandidate[] Candidates { get; }
 
+        // Prompts still waiting for the caller's session after this response. When the service is
+        // password-locked no candidate details are released, but the count lets the controller tell the
+        // user that approvals are waiting instead of staying silent.
+        public int PendingCount { get; }
+
         [JsonConstructor]
-        public TwMessageReadAutoLearnPrompts(AutoLearnCandidate[] candidates) :
+        public TwMessageReadAutoLearnPrompts(AutoLearnCandidate[] candidates, int pendingCount) :
             base(MessageType.READ_AUTOLEARN_PROMPTS)
         {
             Candidates = candidates ?? Array.Empty<AutoLearnCandidate>();
+            PendingCount = Math.Max(0, pendingCount);
         }
 
         public static TwMessageReadAutoLearnPrompts CreateRequest()
         {
-            return new TwMessageReadAutoLearnPrompts(Array.Empty<AutoLearnCandidate>());
+            return new TwMessageReadAutoLearnPrompts(Array.Empty<AutoLearnCandidate>(), 0);
         }
 
 #pragma warning disable IDE0079 // Remove unnecessary suppression
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static")]
 #pragma warning restore IDE0079 // Remove unnecessary suppression
-        public TwMessageReadAutoLearnPrompts CreateResponse(AutoLearnCandidate[] candidates)
+        public TwMessageReadAutoLearnPrompts CreateResponse(AutoLearnCandidate[] candidates, int pendingCount)
         {
-            return new TwMessageReadAutoLearnPrompts(candidates);
+            return new TwMessageReadAutoLearnPrompts(candidates, pendingCount);
         }
     }
 

@@ -349,11 +349,11 @@ namespace StrongWall
                 foreach (var filePath in candidateFiles)
                 {
                     var signedStatus = pylorak.Windows.WinTrust.VerifyFileAuthenticode(filePath);
-                    if (signedStatus == Windows.WinTrust.VerifyResult.SIGNATURE_MISSING)
+                    if (signedStatus == pylorak.Windows.WinTrust.VerifyResult.SIGNATURE_MISSING)
                     {
                         filesToSign.Add("\"" + filePath + "\"");
                     }
-                    else if (signedStatus == Windows.WinTrust.VerifyResult.SIGNATURE_INVALID)
+                    else if (signedStatus == pylorak.Windows.WinTrust.VerifyResult.SIGNATURE_INVALID)
                     {
                         throw new InvalidOperationException(
                             $"File \"{filePath}\" has pre-existing INVALID certificate. Signing aborted.");

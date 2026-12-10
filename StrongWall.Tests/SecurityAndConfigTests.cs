@@ -393,8 +393,11 @@ namespace StrongWall.Tests
                 // Adversarial check: DTD / XXE declarations in legacy XML files must be rejected
                 string dtdXml = "<!DOCTYPE ConfigContainer [<!ENTITY xxe \"boom\">]>\n" + legacyTinyWallXml;
                 File.WriteAllText(xxeTwsPath, dtdXml, Encoding.UTF8);
-                Assert.ThrowsException<System.Xml.XmlException>(() =>
+                // DataContractSerializer.ReadObject wraps reader-level XmlExceptions (here: "DTD is prohibited")
+                // into a SerializationException, so assert on the wrapper AND on the XmlException root cause.
+                var dtdRejection = Assert.ThrowsException<System.Runtime.Serialization.SerializationException>(() =>
                     SerializationHelper.DeserializeFromFile(xxeTwsPath, new ConfigContainer(), readOnlySource: true));
+                Assert.IsInstanceOfType(dtdRejection.InnerException, typeof(System.Xml.XmlException));
 
                 // TinyWall v3.x JSON .tws export containing legacy "TinyWall" special exception and "pt-BR" culture
                 string legacyV3Json =
@@ -704,20 +707,60 @@ namespace StrongWall.Tests
             }));
             Assert.IsTrue(queue.TryEnqueue(c2));
             Assert.IsTrue(queue.TryEnqueue(c3));
-            Assert.AreEqual(3, queue.PendingCount);
+            Assert.AreEqual(3, queue.CountPending());
 
             // Strict FIFO dequeue
-            AutoLearnCandidate[] firstPop = queue.DequeueBatch(1);
+            AutoLearnCandidate[] firstPop = queue.DequeueBatch(1, null, out int remainingAfterFirstPop);
             Assert.AreEqual(1, firstPop.Length);
             Assert.AreEqual(@"C:\Apps\FirstApp.exe", firstPop[0].AppPath);
-            Assert.AreEqual(2, queue.PendingCount);
+            Assert.AreEqual(2, remainingAfterFirstPop);
+            Assert.AreEqual(2, queue.CountPending());
 
             // Instant wipe when user disables AutoLearn even while items remain queued
             queue.SetActive(false);
             Assert.IsFalse(queue.IsActive);
-            Assert.AreEqual(0, queue.PendingCount);
-            Assert.AreEqual(0, queue.DequeueBatch(10).Length);
+            Assert.AreEqual(0, queue.CountPending());
+            Assert.AreEqual(0, queue.DequeueBatch(10, null, out _).Length);
             Assert.IsFalse(queue.TryEnqueue(c2));
+        }
+
+        [TestMethod]
+        public void AutoLearnSessionQueue_RoutesPromptsToTheOwningSessionAndSharesSessionlessOnes()
+        {
+            AutoLearnCandidate Make(string path) => new()
+            {
+                AppPath = path,
+                Protocol = Protocol.TCP,
+                Direction = RuleDirection.Out,
+                RemoteIp = "93.184.216.34",
+                RemotePort = 443
+            };
+
+            var queue = new AutoLearnSessionQueue();
+            queue.SetActive(true);
+            Assert.IsTrue(queue.TryEnqueue(Make(@"C:\Apps\UserOneApp.exe"), ownerSessionId: 1));
+            Assert.IsTrue(queue.TryEnqueue(Make(@"C:\Apps\UserTwoApp.exe"), ownerSessionId: 2));
+            Assert.IsTrue(queue.TryEnqueue(Make(@"C:\Apps\SomeService.exe"), ownerSessionId: 0));
+            Assert.IsTrue(queue.TryEnqueue(Make(@"C:\Apps\ExitedProcess.exe"), ownerSessionId: null));
+
+            // Session 2's controller only sees its own prompt plus session-less ones, never session 1's.
+            Assert.AreEqual(3, queue.CountPending(2));
+            Assert.AreEqual(3, queue.CountPending(1));
+            Assert.AreEqual(4, queue.CountPending());
+
+            AutoLearnCandidate[] forTwo = queue.DequeueBatch(32, 2, out int remainingForTwo);
+            CollectionAssert.AreEqual(
+                new[] { @"C:\Apps\UserTwoApp.exe", @"C:\Apps\SomeService.exe", @"C:\Apps\ExitedProcess.exe" },
+                Array.ConvertAll(forTwo, c => c.AppPath));
+            Assert.AreEqual(0, remainingForTwo);
+
+            // Session 1's prompt was not consumed by session 2's controller.
+            Assert.AreEqual(1, queue.CountPending(1));
+            AutoLearnCandidate[] forOne = queue.DequeueBatch(1, 1, out int remainingForOne);
+            Assert.AreEqual(1, forOne.Length);
+            Assert.AreEqual(@"C:\Apps\UserOneApp.exe", forOne[0].AppPath);
+            Assert.AreEqual(0, remainingForOne);
+            Assert.AreEqual(0, queue.CountPending());
         }
 
         [TestMethod]
@@ -737,7 +780,7 @@ namespace StrongWall.Tests
                 Timestamp = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc)
             };
 
-            TwMessage msg = TwMessageReadAutoLearnPrompts.CreateRequest().CreateResponse(new[] { candidate });
+            TwMessage msg = TwMessageReadAutoLearnPrompts.CreateRequest().CreateResponse(new[] { candidate }, 7);
             byte[] utf8Json = SerializationHelper.Serialize(msg);
             TwMessage roundTripped = SerializationHelper.Deserialize<TwMessage>(utf8Json, TwMessageComError.Instance);
 
@@ -748,6 +791,7 @@ namespace StrongWall.Tests
             Assert.AreEqual(candidate.AppPath, typed.Candidates[0].AppPath);
             Assert.AreEqual(443, typed.Candidates[0].RemotePort);
             Assert.AreEqual(Protocol.TCP, typed.Candidates[0].Protocol);
+            Assert.AreEqual(7, typed.PendingCount);
         }
     }
 }

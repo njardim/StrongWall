@@ -282,7 +282,6 @@ namespace DarkModeForms
 
         private IntPtr originalWndProc;
         private WndProc newWndProcDelegate;
-        private IntPtr formHandle;
         private bool applyingTheme; // Flag to prevent recursion
         #endregion
 
@@ -1563,11 +1562,13 @@ namespace DarkModeForms
         {
             base.OnRenderItemBackground(e);
 
-            // Only draw border for ComboBox items
-            if (e.Item is ComboBox)
+            // Only draw border for ComboBox items. A ToolStrip hosts combo boxes as ToolStripComboBox:
+            // the previous 'is ComboBox' test could never match a ToolStripItem (compiler warning CS0184).
+            if (e.Item is ToolStripComboBox)
             {
                 Rectangle rect = new Rectangle(Point.Empty, e.Item.Size);
-                e.Graphics.DrawRectangle(new Pen(MyColors.ControlLight, 1), rect);
+                using var borderPen = new Pen(MyColors.ControlLight, 1);
+                e.Graphics.DrawRectangle(borderPen, rect);
             }
         }
 
