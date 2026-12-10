@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CouldNotElevatePrivilegesForUpdate" xml:space="preserve">
+    <value>Não foi possível elevar os privilégios necessários para a atualização.</value>
+  </data>
+  <data name="TinyWallUpdater" xml:space="preserve">
+    <value>Atualizador do TinyWall</value>
+  </data>
+  <data name="ErrorCheckingForUpdates" xml:space="preserve">
+    <value>Não é possível aceder ao servidor de atualizações.
+O servidor poderá estar indisponível ou certifique-se de que o TinyWall tem acesso à Internet e tente novamente.</value>
+  </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>Está disponível uma nova versão {0} do TinyWall. Pretende atualizar agora?</value>
+  </data>
+  <data name="DownloadingUpdate" xml:space="preserve">
+    <value>A transferir atualização...</value>
+  </data>
+  <data name="NoUpdateAvailable" xml:space="preserve">
+    <value>Já tem a versão mais recente do TinyWall. Não é necessário atualizar.</value>
+  </data>
+  <data name="DownloadInterrupted" xml:space="preserve">
+    <value>Transferência interrompida.</value>
+  </data>
+  <data name="StartingUpdate" xml:space="preserve">
+    <value>A iniciar atualização...</value>
+  </data>
+  <data name="TinyWallIsCurrentlyLocked" xml:space="preserve">
+    <value>O TinyWall encontra-se bloqueado. Desbloqueie-o e tente novamente.</value>
+  </data>
+  <data name="PleaseWaitWhileTinyWallChecksForUpdates" xml:space="preserve">
+    <value>Aguarde enquanto o TinyWall procura atualizações disponíveis.</value>
+  </data>
+  <data name="CouldNotWhitelistProcess" xml:space="preserve">
+    <value>Não foi possível desbloquear o processo de {0}.</value>
+  </data>
+  <data name="CouldNotCloseProcess" xml:space="preserve">
+    <value>Não foi possível terminar o processo {0}({1}).</value>
+  </data>
+  <data name="PasswordFieldsDoNotMatch" xml:space="preserve">
+    <value>Os campos da palavra-passe não coincidem. Verifique os dados introduzidos.</value>
+  </data>
+  <data name="AreYouSureYouWantToRemoveAllExceptions" xml:space="preserve">
+    <value>Tem a certeza de que pretende remover todas as exceções da firewall?</value>
+  </data>
+  <data name="YouDoNotHaveAdministrativePrivilegesNeeded" xml:space="preserve">
+    <value>Não tem os privilégios de administrador necessários para efetuar esta operação.
+Selecione Elevar privilégios no menu da área de notificação e tente novamente.</value>
+  </data>
+  <data name="TinyWallSettingsFileFilter" xml:space="preserve">
+    <value>Definições do TinyWall</value>
+  </data>
+  <data name="AllFilesFileFilter" xml:space="preserve">
+    <value>Todos os ficheiros</value>
+  </data>
+  <data name="ConfigurationHasBeenImported" xml:space="preserve">
+    <value>O ficheiro de configuração foi importado com êxito. Clique em Aplicar na janela Gerir para guardar permanentemente as novas definições.</value>
+  </data>
+  <data name="ConfigurationImportError" xml:space="preserve">
+    <value>Não foi possível importar o ficheiro de configuração.</value>
+  </data>
+  <data name="ConfigurationHasBeenExported" xml:space="preserve">
+    <value>O ficheiro de configuração foi exportado com êxito.</value>
+  </data>
+  <data name="Mode" xml:space="preserve">
+    <value>Modo</value>
+  </data>
+  <data name="Unlock" xml:space="preserve">
+    <value>Desbloquear</value>
+  </data>
+  <data name="Lock" xml:space="preserve">
+    <value>Bloquear</value>
+  </data>
+  <data name="UpdateAvailableBubble" xml:space="preserve">
+    <value>Está disponível uma nova versão {0} do TinyWall. Clique nesta notificação para iniciar o processo de atualização.</value>
+  </data>
+  <data name="TheFirewallIsNowOperatingAsRecommended" xml:space="preserve">
+    <value>A firewall está agora a funcionar no modo recomendado.</value>
+  </data>
+  <data name="TheFirewallIsNowAllowsOutgoingConnections" xml:space="preserve">
+    <value>A firewall está agora a permitir ligações de saída e a bloquear ligações de entrada.</value>
+  </data>
+  <data name="TheFirewallIsNowBlockingAllInAndOut" xml:space="preserve">
+    <value>A firewall está agora a bloquear todo o tráfego de entrada e de saída.</value>
+  </data>
+  <data name="TheFirewallIsNowDisabled" xml:space="preserve">
+    <value>A firewall está agora desativada.</value>
+  </data>
+  <data name="TheTinyWallServiceIsUnavailable" xml:space="preserve">
+    <value>O serviço do TinyWall está indisponível. Certifique-se de que está instalado e iniciado e tente novamente.</value>
+  </data>
+  <data name="TrafficIn" xml:space="preserve">
+    <value>Ent.</value>
+  </data>
+  <data name="TrafficOut" xml:space="preserve">
+    <value>Saída</value>
+  </data>
+  <data name="SettingHaveChangedRetry" xml:space="preserve">
+    <value>A configuração foi alterada enquanto modificava as preferências. Para evitar perder definições, efetue novamente as suas alterações.</value>
+  </data>
+  <data name="TheFirewallSettingsHaveBeenUpdated" xml:space="preserve">
+    <value>As definições da firewall foram atualizadas com êxito.</value>
+  </data>
+  <data name="Success" xml:space="preserve">
+    <value>Operação concluída com êxito.</value>
+  </data>
+  <data name="OperationFailed" xml:space="preserve">
+    <value>A operação falhou.</value>
+  </data>
+  <data name="CommunicationWithTheServiceError" xml:space="preserve">
+    <value>Ocorreu um erro na comunicação com o serviço do TinyWall.</value>
+  </data>
+  <data name="ClickOnAWindowWhitelisting" xml:space="preserve">
+    <value>Clique na área interior de qualquer janela aberta para selecionar a respetiva aplicação para desbloqueio.</value>
+  </data>
+  <data name="WhitelistingCancelled" xml:space="preserve">
+    <value>Desbloqueio cancelado.</value>
+  </data>
+  <data name="CannotGetExecutablePathWhitelisting" xml:space="preserve">
+    <value>Não foi possível obter o caminho do executável. O desbloqueio falhou.</value>
+  </data>
+  <data name="FirewallRulesForRecognizedChanged" xml:space="preserve">
+    <value>As regras da firewall para a aplicação reconhecida {0} foram alteradas. Clique nesta notificação para editar a exceção.</value>
+  </data>
+  <data name="FirewallRulesForUnrecognizedChanged" xml:space="preserve">
+    <value>As regras da firewall para a aplicação não reconhecida {0} foram alteradas. Clique nesta notificação para editar a exceção.</value>
+  </data>
+  <data name="TinyWallHasBeenUnlocked" xml:space="preserve">
+    <value>O TinyWall foi desbloqueado. Pode agora executar comandos que modifiquem a configuração.</value>
+  </data>
+  <data name="UnlockFailed" xml:space="preserve">
+    <value>Falha ao desbloquear. Tente novamente com outra palavra-passe.</value>
+  </data>
+  <data name="CouldNotElevatePrivileges" xml:space="preserve">
+    <value>Não foi possível elevar privilégios.</value>
+  </data>
+  <data name="DatabaseIsMissingOrCorrupt" xml:space="preserve">
+    <value>A base de dados está em falta ou corrompida.</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Parar</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Iniciar</value>
+  </data>
+  <data name="SearchingPath" xml:space="preserve">
+    <value>A procurar: {0}</value>
+  </data>
+  <data name="SearchResults" xml:space="preserve">
+    <value>Resultados da pesquisa:</value>
+  </data>
+  <data name="RecognizedApplication" xml:space="preserve">
+    <value>Aplicação reconhecida: {0}</value>
+  </data>
+  <data name="UnknownApplication" xml:space="preserve">
+    <value>Aplicação desconhecida</value>
+  </data>
+  <data name="Permanent" xml:space="preserve">
+    <value>Permanente</value>
+  </data>
+  <data name="UntilReboot" xml:space="preserve">
+    <value>Até reiniciar</value>
+  </data>
+  <data name="XMinutes" xml:space="preserve">
+    <value>{0} minutos</value>
+  </data>
+  <data name="XHour" xml:space="preserve">
+    <value>{0} hora</value>
+  </data>
+  <data name="XHours" xml:space="preserve">
+    <value>{0} horas</value>
+  </data>
+  <data name="FirewallModeAllowOut" xml:space="preserve">
+    <value>Permitir tráfego de saída</value>
+  </data>
+  <data name="FirewallModeBlockAll" xml:space="preserve">
+    <value>Bloquear tudo</value>
+  </data>
+  <data name="FirewallModeDisabled" xml:space="preserve">
+    <value>Desativada</value>
+  </data>
+  <data name="FirewallModeUnknown" xml:space="preserve">
+    <value>Desconhecido</value>
+  </data>
+  <data name="CannotGetPathOfProcess" xml:space="preserve">
+    <value>Não é possível obter o caminho do processo.</value>
+  </data>
+  <data name="TheFirewallIsNowLearning" xml:space="preserve">
+    <value>A firewall está agora em modo de aprendizagem, permitindo a passagem de todo o tráfego.</value>
+  </data>
+  <data name="FirewallModeLearn" xml:space="preserve">
+    <value>Aprendizagem automática</value>
+  </data>
+  <data name="YouAreAboutToEnterLearningMode" xml:space="preserve">
+    <value>Tem a certeza de que pretende iniciar a aprendizagem automática?
+No modo de aprendizagem automática, o TinyWall permitirá todo o tráfego e registará as aplicações que utilizarem a rede. Quando sair do modo de aprendizagem, o TinyWall adicionará automaticamente as respetivas exceções. Tenha em atenção, contudo, que não é possível aprender regras para "Exceções Especiais" da configuração.
+
+Antes de entrar no modo de aprendizagem, certifique-se de que o seu sistema está livre de malware. É aconselhável utilizar este modo em sistemas recém-instalados e verificar previamente o computador com um antivírus.
+
+Pretende entrar agora no modo de aprendizagem?</value>
+  </data>
+  <data name="DidYouInitiateTheUninstall" xml:space="preserve">
+    <value>Iniciou a desinstalação/atualização do TinyWall?</value>
+  </data>
+  <data name="PortListInvalid" xml:space="preserve">
+    <value>O formato da lista de portas é inválido.
+Pode indicar um ou mais números no intervalo de 1 a 65535, separados por vírgulas. Também pode utilizar um asterisco (*) para abranger todas as portas possíveis.</value>
+  </data>
+  <data name="UnblockAppCancel" xml:space="preserve">
+    <value>Cancelar desbloqueio</value>
+  </data>
+  <data name="UnblockApp" xml:space="preserve">
+    <value>Ficheiros relacionados encontrados
+O executável selecionado poderá fazer parte de {0}. Para garantir que esta aplicação funciona sem limitações, recomenda-se desbloquear também outros ficheiros associados.</value>
+  </data>
+  <data name="UnblockAppShowRelated" xml:space="preserve">
+    <value>Mostrar/ocultar executáveis relacionados</value>
+  </data>
+  <data name="UnblockAppUnblockAllRecommended" xml:space="preserve">
+    <value>Desbloquear todos os ficheiros recomendados</value>
+  </data>
+  <data name="UnblockAppUnblockOnlySelected" xml:space="preserve">
+    <value>Desbloquear apenas o ficheiro selecionado</value>
+  </data>
+  <data name="CompromisedApplication" xml:space="preserve">
+    <value>{0}, possivelmente comprometida</value>
+  </data>
+  <data name="CouldNotApplySettingsInternalError" xml:space="preserve">
+    <value>Não foi possível aplicar as definições da firewall devido a um erro interno.</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Predefinição</value>
+  </data>
+  <data name="AllApplications" xml:space="preserve">
+    <value>Todas as aplicações</value>
+  </data>
+  <data name="SubjectTypeExecutable" xml:space="preserve">
+    <value>Executável</value>
+  </data>
+  <data name="SubjectTypeService" xml:space="preserve">
+    <value>Serviço</value>
+  </data>
+  <data name="SubjectTypeUwpApp" xml:space="preserve">
+    <value>Pacote UWP</value>
+  </data>
+  <data name="UiThemeLight" xml:space="preserve">
+    <value>Claro</value>
+  </data>
+  <data name="UiThemeDark" xml:space="preserve">
+    <value>Escuro</value>
+  </data>
+  <data name="UiThemeAuto" xml:space="preserve">
+    <value>Automático</value>
+  </data>
+  <data name="UpdateInstallError" xml:space="preserve">
+    <value>Ocorreu um problema que impediu a instalação da atualização. Tente novamente mais tarde.</value>
+  </data>
+  <data name="ConnectionsBlockedEntryTemplate" xml:space="preserve">
+    <value>Bloqueado ({0})</value>
+  </data>
+  <data name="FilterGroupDefaultAction" xml:space="preserve">
+    <value>Ação predefinida</value>
+  </data>
+  <data name="FilterGroupPortScan" xml:space="preserve">
+    <value>Varrimento de portas</value>
+  </data>
+  <data name="FilterGroupRawSocket" xml:space="preserve">
+    <value>Socket raw</value>
+  </data>
+  <data name="FilterGroupBlocklist" xml:space="preserve">
+    <value>Lista de bloqueio</value>
+  </data>
+  <data name="FilterGroupUser" xml:space="preserve">
+    <value>Regra do utilizador</value>
+  </data>
+  <data name="FilterGroupExternalApp" xml:space="preserve">
+    <value>por aplicação de terceiros</value>
+  </data>
+  <data name="WildcardPatternMissingWildcard" xml:space="preserve">
+    <value>O padrão não pode estar vazio e tem de conter pelo menos um carácter universal (* ou ?).</value>
+  </data>
+  <data name="WildcardPatternMustMatchOriginalPath" xml:space="preserve">
+    <value>O padrão tem de corresponder ao caminho original do executável apresentado acima.</value>
+  </data>
+  <data name="WildcardPatternMustUseExactFilename" xml:space="preserve">
+    <value>O padrão tem de utilizar exatamente o mesmo nome de ficheiro do executável original.</value>
+  </data>
+  <data name="WildcardPatternDisallowedFolder" xml:space="preserve">
+    <value>Esta localização ou componente do caminho não permite caracteres universais.</value>
+  </data>
+  <data name="WildcardPatternMustBeAbsolutePath" xml:space="preserve">
+    <value>Com exceção dos caracteres universais, o padrão tem de ser um caminho de ficheiro local absoluto válido.</value>
+  </data>
+  <data name="WildcardPatternSignatureRequired" xml:space="preserve">
+    <value>É necessária uma assinatura digital válida no executável para o permitir através de um padrão com caracteres universais.</value>
+  </data>
+  <data name="WildcardPatternValidationFailed" xml:space="preserve">
+    <value>Não foi possível validar o padrão introduzido. Verifique-o e tente novamente.</value>
+  </data>
+  <data name="WildcardPatternNetworkPathNotAllowed" xml:space="preserve">
+    <value>Não são permitidos padrões com caracteres universais em localizações de rede, como caminhos UNC e unidades de rede.</value>
+  </data>
+  <data name="WildcardPatternFileMissing" xml:space="preserve">
+    <value>O ficheiro original tem de existir para definir um novo padrão.</value>
+  </data>
+</root>
