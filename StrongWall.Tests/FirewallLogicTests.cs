@@ -140,7 +140,9 @@ namespace StrongWall.Tests
             ExpectMatch("1.2.3_BETA_2", "1.2.3_BETA_2");
             ExpectMatch("1.2.3.rc.1", "1.2.3.rc.1");
             ExpectMatch("1.2rc9", "1.2rc9");
-            ExpectNoMatch("1.2.3-rc12"); // multi-digit tag suffix without valid right bound on core/word
+            // A tag digit is a single digit, so "rc12" is not a tag; the core alone is still
+            // right-bounded by "-" and is reported (same rule as upstream "x_1.2-beta12_y" -> "1.2").
+            ExpectMatch("1.2.3-rc12", "1.2.3");
             ExpectMatch("1.2.3-rc1-x64", "1.2.3-rc1");
 
             // Left and right bounding rules & v/v. prefixes (span excludes v/v.)
@@ -166,6 +168,51 @@ namespace StrongWall.Tests
             ExpectMatch(@"C:\Users\Alice\AppData\Local\Discord\app-1.0.9015\Discord.exe", "1.0.9015");
             ExpectMatch(@"C:\Program Files\Vendor\Product_v4.12.0-rc2\bin\product.exe", "4.12.0-rc2");
             ExpectNoMatch(@"C:\Apps\Suite-1.2\Runtime-2.0\app.exe");
+        }
+
+        // Reference cases of the original DEBUG-only VersionDetector.Test() self-check, which was
+        // deleted from production code; kept here so the grammar cannot regress silently.
+        [TestMethod]
+        public void VersionDetector_TryFindVersionSpan_PreservesUpstreamReferenceCases()
+        {
+            var cases = new (string? Input, string? Expected)[]
+            {
+                // Basic detection
+                ("app-0.11.0", "0.11.0"), ("2.14.0", "2.14.0"), ("app-01.02", "01.02"), ("1.234567.8", "1.234567.8"),
+                ("Claude_1.44121.2.0_x64__pzs8sxrjxfjjc", "1.44121.2.0"), ("anthropic.claude-code-2.1.173-win32-x64", "2.1.173"),
+                // Tag handling
+                ("app-1.2.3-beta.1", "1.2.3-beta.1"), ("app-1.2.3-beta1", "1.2.3-beta1"), ("1.2-RC1", "1.2-RC1"),
+                ("x_1.2-beta_y", "1.2-beta"), ("x_1.2beta_y", "1.2beta"), ("x_1.2.beta_y", "1.2.beta"),
+                ("x_1.2.3.4.beta_y", "1.2.3.4.beta"), ("x_1.2-beta-", "1.2-beta"), ("x_1.2-beta-3z_y", "1.2-beta"),
+                ("x_1.2-beta-3_y", "1.2-beta-3"), ("x_1.2-beta-3.4_y", "1.2-beta"), ("x_1.2-beta12_y", "1.2"),
+                ("x_1.2-beta.34_y", "1.2"), ("x_1.2-alphabet_y", "1.2"),
+                // "v" prefix
+                ("app-v2.3.1", "2.3.1"), ("MyApp.v2.3.1", "2.3.1"), ("v2.3", "2.3"), ("V.2.3", "2.3"),
+                ("myapp-v2.3.1-beta1.2", "2.3.1"), ("app-v1.2.3-beta1", "1.2.3-beta1"), ("app-v1.2.3-beta-1", "1.2.3-beta-1"),
+                // Selection rules
+                ("1.2-3.4", "1.2-3.4"), ("1.2-4.5.6", "1.2-4.5.6"), ("1.2-3.4-5.6", "1.2-3.4-5.6"), ("x_1.2_y-3.4", "1.2_y-3.4"),
+                ("1.2_V3.4", "3.4"), ("1.2-v3.4", "3.4"), ("v1.2-3.4.5.6_x", "1.2"), ("v1.2-3.4-beta_x", "1.2"),
+                ("v1.2-beta-v3.4", "1.2-beta"), ("x_1.2.3-beta_x", "1.2.3-beta"), ("x_1.2.3-1.2-beta_y", "1.2-beta"),
+                // Failures
+                ("dev2.3", null), ("xv.2.3", null), ("vv2.3", null), ("1.2v3.4", null), ("app-2.3.1.zip", null),
+                ("x-1.2.exe", null), ("MyApp.2.3", null), ("v1.2-v3.4", null), ("v1.2.3-v4.5", null),
+                ("x_1.2-beta-3.4-rc_y", null), ("1.2.3.4.5", null), ("1234567.8", null), ("x-1.2345678.9", null),
+                ("x_1.2.3.4.5-beta_y", null), ("x_1.2.", null), ("x_1.2alphabet_y", null), ("app-1.2 ", null),
+                ("app-123", null), (string.Empty, null), ("   ", null), (null, null),
+                // Paths and segments
+                (@"app-0.9.3\claude.exe", "0.9.3"), (@"app-1.0\app-2.0\x.exe", null), (@"app-1.0\app-1.0\x.exe", null),
+                (@"C:\app-1.2/x-3.4", null), (@"\\srv\app-1.2\x", "1.2"), (@"C:\app-1.2", "1.2"),
+                // Additional cases
+                ("x.V.2.3_y", "2.3"), ("01.02.03-rc2", "01.02.03-rc2"), ("1.2_beta", "1.2_beta"), ("1.2.3.4.5.6.7.8", null),
+                (@"C:\Program Files\Claude_1.44121.2.0_x64__pzs8sxrjxfjjc\Claude.exe", "1.44121.2.0"),
+            };
+
+            foreach (var (input, expected) in cases)
+            {
+                bool found = VersionDetector.TryFindVersionSpan(input, out int start, out int length);
+                string? actual = found ? input!.Substring(start, length) : null;
+                Assert.AreEqual(expected, actual, $"Unexpected version span for '{input ?? "<null>"}'.");
+            }
         }
     }
 }
