@@ -25,17 +25,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Single build toolchain: Windows Server 2025 with Visual Studio 2026 (MSBuild 18).
+        # 'windows-2025' is the stable label ('windows-2025-vs2026' is GitHub's testing-only alias);
+        # the MSBuild major version is asserted below, so a silent image change fails the build.
+        # The C# compiler comes from the .NET SDK pinned in global.json, not from the image default.
         os:
-          - windows-2022
-          - windows-2025-vs2026
+          - windows-2025
         configuration:
           - Debug
           - Release
         include:
-          - os: windows-2022
-            name: VS2022
-          - os: windows-2025-vs2026
+          - os: windows-2025
             name: VS2026
+            msbuild_major: 18
+            # Exactly one toolchain may produce the signed GitHub Release / auto-updater assets.
+            publishes_release: true
 
     name: ${{ matrix.name }} ${{ matrix.configuration }}
     runs-on: ${{ matrix.os }}
@@ -46,6 +50,25 @@ jobs:
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
+
+      - name: Verify build toolchain
+        shell: pwsh
+        env:
+          EXPECTED_MSBUILD_MAJOR: ${{ matrix.msbuild_major }}
+        run: |
+          $msbuildVersion = (& msbuild -version -nologo | Where-Object { $_ -match '^\s*[0-9]+\.[0-9]+' } | Select-Object -Last 1)
+          if (-not $msbuildVersion) { throw "Could not determine the MSBuild version." }
+          $msbuildVersion = $msbuildVersion.Trim()
+          Write-Host "MSBuild $msbuildVersion"
+          if ($msbuildVersion.Split('.')[0] -ne $env:EXPECTED_MSBUILD_MAJOR) {
+            throw "Unexpected MSBuild $msbuildVersion on this runner image (expected major $($env:EXPECTED_MSBUILD_MAJOR))."
+          }
+          Write-Host "Installed .NET SDKs:"
+          dotnet --list-sdks
+          # Resolved through global.json at the repository root; fails if no matching SDK is installed.
+          $sdk = (& dotnet --version)
+          if ($LASTEXITCODE -ne 0) { throw "No installed .NET SDK satisfies global.json." }
+          Write-Host ".NET SDK selected by global.json: $sdk"
 
       - name: Inject public ECDSA update verification key
         if: matrix.configuration == 'Release'
@@ -316,7 +339,7 @@ jobs:
           if-no-files-found: error
 
       - name: Stage signed GitHub Release & auto-updater assets
-        if: matrix.configuration == 'Release' && matrix.name == 'VS2022' && startsWith(github.ref, 'refs/tags/v')
+        if: matrix.configuration == 'Release' && matrix.publishes_release && startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
           TAG_NAME: ${{ github.ref_name }}
@@ -366,7 +389,7 @@ jobs:
           [System.IO.File]::WriteAllLines((Join-Path $outDir 'SHA256SUMS.txt'), $checksumLines)
 
       - name: Upload staged release assets
-        if: matrix.configuration == 'Release' && matrix.name == 'VS2022' && startsWith(github.ref, 'refs/tags/v')
+        if: matrix.configuration == 'Release' && matrix.publishes_release && startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
         with:
           name: StrongWall-Release-Assets
@@ -377,7 +400,7 @@ jobs:
     name: Publish GitHub Release
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: windows-2022
+    runs-on: windows-2025
     permissions:
       contents: write
 

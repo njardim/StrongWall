@@ -1,0 +1,18 @@
+# Dependabot version updates (read by GitHub from the default branch).
+version: 2
+updates:
+  # .NET SDK pinned in global.json (and with it the C# compiler used by local, CI and release builds).
+  # Policy: stay on the final .NET 10 feature band (10.0.4xx, supported until November 2028) and take
+  # its servicing patches, which ship on Patch Tuesday; hence a weekly check on Wednesday.
+  # Major/minor SDK moves (e.g. to the next LTS, 12.0.1xx) change the toolchain and are a deliberate,
+  # manual decision, so they are not proposed automatically.
+  - package-ecosystem: "dotnet-sdk"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
