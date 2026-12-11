@@ -30,8 +30,8 @@ StrongWall is a lightweight, non-intrusive, secure-by-default firewall controlle
 ### Prerequisites
 
 - Windows 10 (21H2+) or Windows 11
-- Visual Studio 2022 or newer with **.NET Framework 4.8 Targeting Pack** and C# 11 / MSBuild
-- [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0), 10.0.1xx feature band (10.0.100 or a later 10.0.1xx patch): `global.json` pins the SDK, and therefore the C# compiler, used by local, CI and release builds
+- Visual Studio 2026 (version 18.0 or newer) with **.NET Framework 4.8 Targeting Pack** and C# 11 / MSBuild
+- [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0), 10.0.4xx feature band (the version in `global.json` or a later 10.0.4xx patch): `global.json` pins the SDK, and therefore the C# compiler, used by local, CI and release builds. This band requires Visual Studio 18.0 or newer; Visual Studio 2022 is not supported
 - [WiX Toolset v3.14](https://wixtoolset.org/) (required only when building `.msi` installers)
 
 ### Visual Studio / MSBuild
@@ -70,7 +70,7 @@ StrongWall is a lightweight, non-intrusive, secure-by-default firewall controlle
 The repository includes a complete GitHub Actions workflow at `.github/workflows/build.yml`:
 
 - **Continuous Integration (`push`, `pull_request`, `workflow_dispatch`)**:
-  - Runs on a single toolchain, GitHub's `windows-2025` image with Visual Studio 2026 (MSBuild 18, asserted by the workflow) and the .NET SDK pinned by `global.json`; release assets are produced by this same toolchain.
+  - Runs on a single toolchain, GitHub's `windows-2025` image with Visual Studio 2026 (MSBuild 18, asserted by the workflow) and the .NET SDK pinned by `global.json`; release assets are produced by this same toolchain. Dependabot (`.github/dependabot.yml`) proposes the SDK's servicing patches weekly; moving to another SDK major version is a manual decision.
   - Builds `Debug` and `Release` configurations, runs the `StrongWall.Tests` MSTest suite, validates all localized `.resx` resources (`resx-optimizer /compare`), compiles `profiles.json`, builds native `StrongWall_x64.msi`, `StrongWall_x86.msi`, and `StrongWall_arm64.msi` installers plus a Portable `.zip`, and publishes `SHA256SUMS.txt` artifacts.
 - **Automated GitHub Releases (tags matching `v*`, e.g. `v1.0` or `v1.0.0`)**:
   - Generate an ECDSA P-256 signing keypair once using:
