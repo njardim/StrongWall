@@ -31,7 +31,7 @@ StrongWall is a lightweight, non-intrusive, secure-by-default firewall controlle
 
 - Windows 10 (21H2+) or Windows 11
 - Visual Studio 2022 or newer with **.NET Framework 4.8 Targeting Pack** and C# 11 / MSBuild
-- [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0) (10.0.100 or a later 10.0.x release): `global.json` pins the SDK, and therefore the C# compiler, used by local, CI and release builds
+- [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0), 10.0.1xx feature band (10.0.100 or a later 10.0.1xx patch): `global.json` pins the SDK, and therefore the C# compiler, used by local, CI and release builds
 - [WiX Toolset v3.14](https://wixtoolset.org/) (required only when building `.msi` installers)
 
 ### Visual Studio / MSBuild
