@@ -967,6 +967,24 @@ namespace StrongWall.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} application(s) detected in AutoLearn mode have not been reviewed yet. [rest of string was truncated]&quot;;.
+        /// </summary>
+        internal static string AutoLearnPendingBeforeModeChange {
+            get {
+                return ResourceManager.GetString("AutoLearnPendingBeforeModeChange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to StrongWall is locked: {0} application(s) detected in AutoLearn mode are waiting for your decision. [rest of string was truncated]&quot;;.
+        /// </summary>
+        internal static string AutoLearnPendingWhileLocked {
+            get {
+                return ResourceManager.GetString("AutoLearnPendingWhileLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Block.
         /// </summary>
         internal static string AutoLearnBlockButton {

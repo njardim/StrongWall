@@ -321,8 +321,9 @@ namespace StrongWall
             if (fallback is not null)
                 return RenderContainedHighQuality(fallback, targetPx);
 
-            using Bitmap defaultExeBmp = Resources.Icons.executable.ToBitmap();
-            return RenderContainedHighQuality(defaultExeBmp, targetPx);
+            // Resources.Icons.executable is already a Bitmap, cached and shared by the ResourceManager
+            // (other forms use the same instance), so render from it without taking ownership or disposing it.
+            return RenderContainedHighQuality(Resources.Icons.executable, targetPx);
         }
 
         private static Bitmap RenderContainedHighQuality(Bitmap source, int targetPx)

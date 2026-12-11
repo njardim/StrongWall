@@ -213,7 +213,8 @@ if ($null -ne $DotnetCmd) {
         [Console]::Error.WriteLine('Could not locate dotnet.exe or vstest.console.exe to run StrongWall.Tests.')
         exit 1
     }
-    $TestsDll = To-Absolute 'StrongWall.Tests\bin\Release\net48\StrongWall.Tests.dll'
+    # StrongWall.Tests.csproj sets AppendTargetFrameworkToOutputPath=false: no 'net48' sub-folder.
+    $TestsDll = To-Absolute 'StrongWall.Tests\bin\Release\StrongWall.Tests.dll'
     Invoke-Tool ('"{0}" "{1}"' -f $VsTest, $TestsDll)
 }
 

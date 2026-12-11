@@ -81,10 +81,11 @@ namespace StrongWall
 
         private static void AppendCanonicalField(StringBuilder sb, string? fieldValue, string fieldName)
         {
-            if (string.IsNullOrEmpty(fieldValue) || ContainsControlCharacters(fieldValue))
+            // Explicit null test: .NET Framework's string.IsNullOrEmpty carries no nullability annotation (CS8604).
+            if ((fieldValue is null) || (fieldValue.Length == 0) || ContainsControlCharacters(fieldValue))
                 throw new CryptographicException($"Invalid or empty update descriptor field: {fieldName}.");
 
-            sb.Append(fieldValue!.Length.ToString(CultureInfo.InvariantCulture));
+            sb.Append(fieldValue.Length.ToString(CultureInfo.InvariantCulture));
             sb.Append(':');
             sb.Append(fieldValue);
             sb.Append(';');
@@ -130,8 +131,7 @@ namespace StrongWall
                     throw new CryptographicException($"Duplicate module component '{m.Component}' in update descriptor.");
                 }
 
-                if (!Uri.TryCreate(m.UpdateURL, UriKind.Absolute, out Uri? uri)
-                    || !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+                if (!Utils.TryParseHttpsUri(m.UpdateURL, out _))
                 {
                     throw new CryptographicException($"Module '{m.Component}' does not specify a valid HTTPS UpdateURL.");
                 }

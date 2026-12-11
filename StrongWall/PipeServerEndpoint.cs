@@ -6,7 +6,11 @@ using pylorak.Utilities;
 
 namespace StrongWall
 {
-    internal delegate TwMessage PipeDataReceived(TwMessage req, bool callerIsAdmin);
+    /// <param name="callerSessionId">
+    /// Terminal-services session of the connected client as reported by the kernel for the pipe
+    /// (never taken from the message itself); null if it could not be determined.
+    /// </param>
+    internal delegate TwMessage PipeDataReceived(TwMessage req, bool callerIsAdmin, uint? callerSessionId);
 
     internal class PipeServerEndpoint : Disposable
     {
@@ -122,7 +126,8 @@ namespace StrongWall
 
                         var req = SerializationHelper.DeserializeFromPipe<TwMessage>(pipeServer, 3000, TwMessageComError.Instance);
                         bool callerIsAdmin = IsPipeClientAdmin(pipeServer);
-                        var resp = m_RcvCallback(req, callerIsAdmin);
+                        uint? callerSessionId = GetPipeClientSessionId(pipeServer);
+                        var resp = m_RcvCallback(req, callerIsAdmin, callerSessionId);
                         SerializationHelper.SerializeToPipe(pipeServer, resp);
                     }
                     catch
@@ -175,8 +180,8 @@ namespace StrongWall
             {
                 try
                 {
-                    if (Utils.SafeNativeMethods.GetNamedPipeClientProcessId(pipeServer.SafePipeHandle.DangerousGetHandle(), out ulong clientPid))
-                        isAdmin = pylorak.Windows.ProcessManager.IsProcessElevatedAdmin((uint)clientPid);
+                    if (Utils.SafeNativeMethods.GetNamedPipeClientProcessId(pipeServer.SafePipeHandle, out uint clientPid))
+                        isAdmin = pylorak.Windows.ProcessManager.IsProcessElevatedAdmin(clientPid);
                 }
                 catch
                 {
@@ -187,13 +192,27 @@ namespace StrongWall
             return isAdmin;
         }
 
+        private static uint? GetPipeClientSessionId(NamedPipeServerStream pipeServer)
+        {
+            try
+            {
+                if (Utils.SafeNativeMethods.GetNamedPipeClientSessionId(pipeServer.SafePipeHandle, out uint sessionId))
+                    return sessionId;
+            }
+            catch
+            {
+                // Fall through: callers treat an unknown session as "not restricted to a session".
+            }
+            return null;
+        }
+
         private static bool AuthAsServer(PipeStream stream)
         {
 #if !DEBUG
-            if (!Utils.SafeNativeMethods.GetNamedPipeClientProcessId(stream.SafePipeHandle.DangerousGetHandle(), out ulong clientPid))
+            if (!Utils.SafeNativeMethods.GetNamedPipeClientProcessId(stream.SafePipeHandle, out uint clientPid))
                 return false;
 
-            string clientFilePath = Utils.GetPathOfProcess((uint)clientPid);
+            string clientFilePath = Utils.GetPathOfProcess(clientPid);
 
             return clientFilePath.Equals(pylorak.Windows.ProcessManager.ExecutablePath, StringComparison.OrdinalIgnoreCase);
 #else

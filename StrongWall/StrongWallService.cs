@@ -1542,6 +1542,7 @@ namespace StrongWall
             ActiveConfig.Service = LoadServerConfig();
             VisibleState.Mode = ActiveConfig.Service.StartupMode;
             AutoLearnQueue.SetActive(VisibleState.Mode == FirewallMode.Learning);
+            SyncLogWatcherWithMode();
             GlobalInstances.ServerChangeset = Guid.NewGuid();
 
             if (PruneExpiredRules())
@@ -1551,6 +1552,34 @@ namespace StrongWall
             InstallFirewallRules();
         }
 
+
+        // The Security-log watcher (and the system audit policy it enables) must only run in Learning mode.
+        // MODE_SWITCH manages it explicitly; every other path that sets the mode calls this to stay consistent.
+        private void SyncLogWatcherWithMode()
+        {
+            bool learning = (VisibleState.Mode == FirewallMode.Learning);
+            try
+            {
+                LogWatcher.Enabled = learning;
+            }
+            catch (Exception e)
+            {
+                Utils.LogException(e, Utils.LOG_ID_SERVICE);
+                if (learning)
+                    AutoLearnQueue.SetActive(false);
+            }
+        }
+
+        // Reloads the application database and rebuilds the WFP rules from it, WITHOUT touching the current
+        // firewall mode, the loaded configuration or the pending Learning-mode prompts. Used after a database
+        // update; a full InitFirewall() would silently drop the user out of a temporary mode such as Learning.
+        private void ReloadDatabaseAndRules()
+        {
+            using var timer = new HierarchicalStopwatch("ReloadDatabaseAndRules()");
+            LoadDatabase();
+            GlobalInstances.ServerChangeset = Guid.NewGuid();
+            InstallFirewallRules();
+        }
 
         // This method reapplies all firewall settings.
         private void ReapplySettings()
@@ -1664,8 +1693,7 @@ namespace StrongWall
 
         private static void GetCompressedUpdate(UpdateModule module, Action<Stream> installMethod)
         {
-            if (!Uri.TryCreate(module.UpdateURL, UriKind.Absolute, out Uri? updateUri)
-                || !string.Equals(updateUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            if (!Utils.TryParseHttpsUri(module.UpdateURL, out Uri? updateUri))
             {
                 throw new InvalidDataException("Refusing update module download over non-HTTPS URI.");
             }
@@ -1709,7 +1737,7 @@ namespace StrongWall
             FilesystemProtection.EnsureFile(DatabaseClasses.AppDatabase.DBPath, UserAccess.ReadOnly);
 #endif
             NotifyController(MessageType.DATABASE_UPDATED);
-            InitFirewall();
+            ReloadDatabaseAndRules();
         }
 
         private void NotifyController(MessageType msg)
@@ -1788,10 +1816,20 @@ namespace StrongWall
                 case MessageType.READ_AUTOLEARN_PROMPTS:
                     {
                         var args = (TwMessageReadAutoLearnPrompts)req;
-                        if (PasswordLock.Locked || (VisibleState.Mode != FirewallMode.Learning))
-                            return args.CreateResponse(Array.Empty<AutoLearnCandidate>());
+                        if (VisibleState.Mode != FirewallMode.Learning)
+                            return args.CreateResponse(Array.Empty<AutoLearnCandidate>(), 0);
 
-                        return args.CreateResponse(AutoLearnQueue.DequeueBatch(32));
+                        // Only prompts belonging to the caller's own session (or to no interactive session) are
+                        // considered, so concurrent controllers in different sessions do not consume each other's prompts.
+                        if (PasswordLock.Locked)
+                        {
+                            // Do not release candidate details while locked, but report how many are waiting so the
+                            // controller can ask the user to unlock instead of silently showing nothing.
+                            return args.CreateResponse(Array.Empty<AutoLearnCandidate>(), AutoLearnQueue.CountPending(request.CallerSessionId));
+                        }
+
+                        AutoLearnCandidate[] batch = AutoLearnQueue.DequeueBatch(32, request.CallerSessionId, out int remaining);
+                        return args.CreateResponse(batch, remaining);
                     }
                 case MessageType.IS_LOCKED:
                     {
@@ -2572,11 +2610,30 @@ namespace StrongWall
                     return;
             }
 
-            _ = AutoLearnQueue.TryEnqueue(candidate);
+            _ = AutoLearnQueue.TryEnqueue(candidate, TryGetProcessSessionId(candidate.ProcessId));
+        }
+
+        // Session of the process that generated a Learning-mode prompt, so that the prompt is delivered to the
+        // controller of the user who ran the program. Null if the process already exited or cannot be queried;
+        // such prompts are delivered to any session's controller.
+        private static uint? TryGetProcessSessionId(uint pid)
+        {
+            if ((pid == 0) || (pid == 4))
+                return null;
+
+            try
+            {
+                if (Utils.SafeNativeMethods.ProcessIdToSessionId(pid, out uint sessionId))
+                    return sessionId;
+            }
+            catch
+            {
+            }
+            return null;
         }
 
         // Entry point for thread that listens to commands from the controller application.
-        private TwMessage PipeServerDataReceived(TwMessage reqMsg, bool callerIsAdmin)
+        private TwMessage PipeServerDataReceived(TwMessage reqMsg, bool callerIsAdmin, uint? callerSessionId)
         {
             if (((int)reqMsg.Type > 4095)
                 || (reqMsg.Type == MessageType.REINIT)
@@ -2607,7 +2664,7 @@ namespace StrongWall
                 }
 
                 // Process and wait for response
-                var req = new TwRequest(reqMsg, callerIsAdmin);
+                var req = new TwRequest(reqMsg, callerIsAdmin) { CallerSessionId = callerSessionId };
                 Q.Add(req);
 
                 // Send response back to pipe

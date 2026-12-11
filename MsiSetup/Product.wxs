@@ -10,7 +10,11 @@
   <?define ProductURL="https://github.com/njardim/StrongWall" ?>
   <?define ReleaseNotesURL="https://github.com/njardim/StrongWall/releases" ?>
   <?define ProductVersion="!(bind.fileVersion.StrongWallEXE)" ?>
-  <?define OldestUpgradeableVersion="1.0.0.0" ?>
+  <!-- Oldest installed version (same UpgradeCode) that a major upgrade may replace; older ones are refused.
+       StrongWall has its own UpgradeCode and no release predates 1.0.0, so every earlier version is upgradeable.
+       This must stay strictly below ProductVersion: equal values make the OLDER_UPGRADEABLE_FOUND range empty,
+       which light.exe rejects with ICE61 and no MSI is produced. -->
+  <?define OldestUpgradeableVersion="0.0.0.0" ?>
 
   <!-- Architecture selection -->
   <?if $(var.Platform) = "x64" ?>

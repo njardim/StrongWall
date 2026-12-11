@@ -54,9 +54,20 @@ namespace StrongWall
             [DllImport("User32.dll", SetLastError = true)]
             internal static extern int GetSystemMetrics(int nIndex);
 
+            // PULONG in the native signatures is a 32-bit ULONG on every Windows ABI, hence `out uint`.
+            // Taking the SafePipeHandle (instead of DangerousGetHandle()) keeps the handle alive and
+            // protected against recycling for the duration of the native call.
             [DllImport("kernel32.dll", SetLastError = true)]
             [return: MarshalAs(UnmanagedType.Bool)]
-            internal static extern bool GetNamedPipeClientProcessId(IntPtr Pipe, out ulong ClientProcessId);
+            internal static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle Pipe, out uint ClientProcessId);
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool GetNamedPipeClientSessionId(Microsoft.Win32.SafeHandles.SafePipeHandle Pipe, out uint ClientSessionId);
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            internal static extern bool ProcessIdToSessionId(uint dwProcessId, out uint pSessionId);
 
             [DllImport("Wer.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
             internal static extern void WerAddExcludedApplication(
@@ -355,6 +366,26 @@ namespace StrongWall
         internal static T DeepClone<T>(T obj) where T : ISerializable<T>
         {
             return SerializationHelper.Deserialize(SerializationHelper.Serialize(obj), obj);
+        }
+
+        /// <summary>
+        /// Single definition of "absolute https:// URI", shared by every update-related code path
+        /// (descriptor validation, module download, installer download and redirect handling).
+        /// </summary>
+        internal static bool IsHttpsUri([NotNullWhen(true)] Uri? uri)
+        {
+            return (uri is not null)
+                && uri.IsAbsoluteUri
+                && string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static bool TryParseHttpsUri(string? text, [NotNullWhen(true)] out Uri? uri)
+        {
+            if (Uri.TryCreate(text, UriKind.Absolute, out uri) && IsHttpsUri(uri))
+                return true;
+
+            uri = null;
+            return false;
         }
 
         internal static Process StartProcess(string path, string args, bool asAdmin, bool hideWindow = false)

@@ -31,6 +31,8 @@ namespace StrongWall
         private bool _autoLearnClientActive;
         private bool _autoLearnPollInFlight;
         private bool _autoLearnProcessingCurrent;
+        // Highest pending-prompt count already announced while the service was locked (0 = nothing announced).
+        private int _autoLearnLockedPendingNotified;
 
         // Traffic rate monitoring
         private readonly System.Threading.Timer TrafficTimer;
@@ -356,6 +358,13 @@ namespace StrongWall
 
         private void SetMode(FirewallMode mode)
         {
+            if ((mode != FirewallMode.Learning)
+                && (FirewallState.Mode == FirewallMode.Learning)
+                && !ConfirmLeavingAutoLearnWithPendingPrompts())
+            {
+                return;
+            }
+
             if (mode != FirewallMode.Learning)
             {
                 // Immediately cancel any active or queued AutoLearn confirmation dialogs as soon as the user exits AutoLearn.
@@ -1150,7 +1159,9 @@ namespace StrongWall
                 return;
             }
 
-            if (Locked || _autoLearnPollInFlight || (SyncCtx is null))
+            // Polling continues while the service is password-locked: it then releases no candidate details,
+            // only the number of prompts waiting, so the user can be told to unlock instead of seeing nothing.
+            if (_autoLearnPollInFlight || (SyncCtx is null))
                 return;
 
             int sessionId = _autoLearnSessionId;
@@ -1159,10 +1170,11 @@ namespace StrongWall
             ThreadPool.QueueUserWorkItem(delegate
             {
                 AutoLearnCandidate[] fetched = Array.Empty<AutoLearnCandidate>();
+                int pendingCount = 0;
                 try
                 {
                     TwRequest req = GlobalInstances.Controller.BeginReadAutoLearnPrompts();
-                    fetched = Controller.EndReadAutoLearnPrompts(req.Response);
+                    fetched = Controller.EndReadAutoLearnPrompts(req.Response, out pendingCount);
                 }
                 catch
                 {
@@ -1177,21 +1189,16 @@ namespace StrongWall
                         if ((sessionId != _autoLearnSessionId) || (FirewallState.Mode != FirewallMode.Learning))
                             return;
 
-                        for (int i = 0; i < fetched.Length; ++i)
+                        if ((fetched.Length == 0) && (pendingCount > 0))
                         {
-                            AutoLearnCandidate candidate = fetched[i];
-                            if ((candidate is null) || Utils.IsNullOrEmpty(candidate.AppPath))
-                                continue;
-
-                            if (IsExecutableAlreadyAllowedInActiveProfile(candidate.AppPath))
-                                continue;
-
-                            if (_clientAutoLearnSeen.Add(candidate.AppPath))
-                            {
-                                _clientAutoLearnQueue.Enqueue(candidate);
-                            }
+                            // An unlocked service always releases a batch when prompts are pending,
+                            // so this combination means it is locked and withholding them.
+                            NotifyAutoLearnPendingWhileLocked(pendingCount);
+                            return;
                         }
 
+                        _autoLearnLockedPendingNotified = 0;
+                        EnqueueFetchedAutoLearnCandidates(fetched);
                         ProcessNextAutoLearnCandidate();
                     }, null);
                 }
@@ -1200,6 +1207,84 @@ namespace StrongWall
                     _autoLearnPollInFlight = false;
                 }
             });
+        }
+
+        private void EnqueueFetchedAutoLearnCandidates(AutoLearnCandidate[] fetched)
+        {
+            for (int i = 0; i < fetched.Length; ++i)
+            {
+                AutoLearnCandidate candidate = fetched[i];
+                if ((candidate is null) || Utils.IsNullOrEmpty(candidate.AppPath))
+                    continue;
+
+                if (IsExecutableAlreadyAllowedInActiveProfile(candidate.AppPath))
+                    continue;
+
+                if (_clientAutoLearnSeen.Add(candidate.AppPath))
+                {
+                    _clientAutoLearnQueue.Enqueue(candidate);
+                }
+            }
+        }
+
+        private void NotifyAutoLearnPendingWhileLocked(int pendingCount)
+        {
+            // Announce once per lock episode, and again only if more prompts accumulate.
+            if (pendingCount <= _autoLearnLockedPendingNotified)
+                return;
+
+            _autoLearnLockedPendingNotified = pendingCount;
+            this.Locked = true;
+            ShowBalloonTip(
+                string.Format(CultureInfo.CurrentCulture, Resources.Messages.AutoLearnPendingWhileLocked, pendingCount),
+                ToolTipIcon.Warning,
+                10000,
+                (sender, args) =>
+                {
+                    if (EnsureUnlockedServer())
+                        UpdateDisplay();
+                });
+        }
+
+        /// <summary>
+        /// Called (with the service already unlocked) before leaving AutoLearn mode. Leaving discards every
+        /// pending prompt on both sides, so if any exist the user is asked first; returns false when the user
+        /// chooses to review them, in which case they are queued for display and the mode is NOT changed.
+        /// </summary>
+        private bool ConfirmLeavingAutoLearnWithPendingPrompts()
+        {
+            AutoLearnCandidate[] serverPending = Array.Empty<AutoLearnCandidate>();
+            int serverRemaining = 0;
+            try
+            {
+                TwRequest req = GlobalInstances.Controller.BeginReadAutoLearnPrompts();
+                serverPending = Controller.EndReadAutoLearnPrompts(req.Response, out serverRemaining);
+            }
+            catch
+            {
+            }
+
+            int total = _clientAutoLearnQueue.Count
+                + ((_activeAutoLearnForm is not null) ? 1 : 0)
+                + serverPending.Length
+                + serverRemaining;
+            if (total == 0)
+                return true;
+
+            DialogResult answer = MessageBox.Show(
+                string.Format(CultureInfo.CurrentCulture, Resources.Messages.AutoLearnPendingBeforeModeChange, total),
+                Resources.Messages.StrongWall,
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button1);
+
+            if (answer != DialogResult.Yes)
+                return true;
+
+            // Keep AutoLearn running and show what was just fetched; the rest keeps arriving through polling.
+            EnqueueFetchedAutoLearnCandidates(serverPending);
+            ProcessNextAutoLearnCandidate();
+            return false;
         }
 
         private void ProcessNextAutoLearnCandidate()

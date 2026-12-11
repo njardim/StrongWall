@@ -10,6 +10,10 @@ namespace StrongWall
 
         public TwMessage Request { get; init; }
         public bool CallerIsAdmin { get; init; }
+
+        // Session of the IPC client as reported by the kernel for the pipe connection; null when unknown
+        // or when the request originates inside the service itself.
+        public uint? CallerSessionId { get; init; }
         public TwMessage Response
         {
             get
